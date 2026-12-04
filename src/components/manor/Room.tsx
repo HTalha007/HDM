@@ -273,7 +273,7 @@ export function Room({ room, isSelected, onSelect, onHover }: RoomProps) {
 
       {/* Bottom text stack: full wrapped filename (no duplicate title tooltip) + high-contrast status */}
       <div className="relative z-10 mt-2 space-y-0.5 min-w-0">
-        <p className="font-mono text-xs font-semibold text-[#F5F5F7] break-words [overflow-wrap:anywhere] leading-snug">
+        <p className="font-mono text-xs font-semibold text-[#F5F5F7] break-words leading-snug">
           {room.name}
         </p>
         <p

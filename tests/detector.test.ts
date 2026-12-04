@@ -4,6 +4,7 @@ import { describe, expect, test } from 'vitest';
 import fc from 'fast-check';
 import {
   aggregateRoom,
+  countLines,
   createEntranceHallRoom,
   detectComments,
   detectLongFile,
@@ -40,6 +41,31 @@ describe('D-1: Long File Detector (unit tests)', () => {
 
   test('801 lines = heavy', () => {
     expect(detectLongFile(801)).toBe('heavy');
+  });
+
+  test('countLines ignores a single trailing newline (POSIX files)', () => {
+    expect(countLines('')).toBe(0);
+    expect(countLines('a')).toBe(1);
+    expect(countLines('a\n')).toBe(1);
+    expect(countLines('a\r\n')).toBe(1);
+    expect(countLines('a\nb')).toBe(2);
+    expect(countLines('a\n\n')).toBe(2);
+  });
+
+  test('D-1 applies to source code only, never to .md/.json prose or data', () => {
+    const longText = Array.from({ length: 900 }, (_, i) => `line ${i}`).join('\n');
+    expect(scanFileContent('CHANGELOG.md', longText).issues).toEqual([]);
+    expect(scanFileContent('data/fixtures.json', longText).severity).toBe('none');
+    const longCode = ['/** Documented module */', ...longText.split('\n')].join('\n');
+    expect(scanFileContent('src/big.ts', longCode).severity).toBe('heavy');
+  });
+
+  test('400-line file ending with a newline stays clean', () => {
+    const body = Array.from({ length: 399 }, (_, i) => `export const a${i} = ${i};`);
+    const content = ['/** Documented module */', ...body].join('\n') + '\n';
+    const room = scanFileContent('src/boundary.ts', content);
+    expect(room.lineCount).toBe(400);
+    expect(room.severity).toBe('none');
   });
 });
 

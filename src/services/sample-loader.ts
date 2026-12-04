@@ -20,10 +20,10 @@ export const AVAILABLE_SAMPLES: readonly SampleListItem[] = [
     id: DEFAULT_SAMPLE_ID,
     name: 'Haunted Sample Repo',
     description:
-      'A purpose-built TypeScript & JS repository with planted technical debt across D-1 (long files), D-2 (TODO/FIXME comments), and D-3 (missing docs) — ready for the 2-minute demo.',
+      'A purpose-built TypeScript & JS repository with planted technical debt across D-1 (long files), D-2 (TODO/FIXME comments), D-3 (missing docs), and D-4 (missing license, tests, and CI) — ready for the 2-minute demo.',
     repoUrl: 'https://github.com/example/haunted-sample',
-    roomCount: 5,
-    issuesTotal: 6,
+    roomCount: 6,
+    issuesTotal: 9,
     hasEntranceHall: true,
   },
 ] as const;

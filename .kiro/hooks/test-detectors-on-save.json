@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Test Detectors on Save",
+      "trigger": "PostFileSave",
+      "action": {
+        "type": "command",
+        "command": "npm run test"
+      },
+      "description": "Runs Vitest detector and property-based tests automatically when detector.ts or foundation.ts is saved.",
+      "matcher": "(detector|foundation)\\.ts$",
+      "enabled": true
+    }
+  ]
+}

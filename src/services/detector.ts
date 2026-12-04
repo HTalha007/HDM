@@ -11,6 +11,7 @@ import type {
   Severity,
 } from '../types';
 import {
+  CODE_EXTENSIONS,
   GHOST_CAP,
   LINE_COUNT_LIGHT_MAX,
   LINE_COUNT_MEDIUM_MAX,
@@ -24,10 +25,13 @@ const COMMENT_KEYWORD_REGEX = /\b(TODO|FIXME|HACK)\b/i;
 
 /**
  * Counts lines in a text file (empty string = 0 lines).
+ * A single trailing newline terminates the last line and does not start a new one,
+ * matching editors and `wc -l` for POSIX-style files.
  */
 export function countLines(content: string): number {
   if (content.length === 0) return 0;
-  return content.split(/\r?\n/).length;
+  const withoutTrailingNewline = content.replace(/\r?\n$/, '');
+  return withoutTrailingNewline.split(/\r?\n/).length;
 }
 
 /**
@@ -479,8 +483,8 @@ export function scanFileContent(filePath: string, content: string): RoomData {
   const lineCount = countLines(content);
   const issues: CurseIssue[] = [];
 
-  // D-1: Long File
-  const d1Severity = detectLongFile(lineCount);
+  // D-1: Long File (source-code files only; prose/data like CHANGELOG.md or JSON fixtures are exempt)
+  const d1Severity = CODE_EXTENSIONS.includes(extension) ? detectLongFile(lineCount) : 'none';
   if (d1Severity !== 'none') {
     issues.push({
       detector: 'D-1',

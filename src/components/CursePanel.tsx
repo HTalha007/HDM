@@ -57,13 +57,29 @@ export function CursePanel({
 }: CursePanelProps) {
   const [activeTab, setActiveTab] = useState<CurseTab>('details');
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const panelRef = useRef<HTMLElement | null>(null);
   const reScanResultRef = useRef<HTMLDivElement | null>(null);
 
-  // Reset to Details tab whenever a different room is opened
+  // Reset to Details tab whenever a different room is opened, move keyboard focus into the
+  // panel, and on stacked (< lg) layouts scroll the panel into view so it is never below the fold
   useEffect(() => {
-    if (room) {
-      setActiveTab('details');
-    }
+    if (!room) return;
+    setActiveTab('details');
+
+    const frame = requestAnimationFrame(() => {
+      closeButtonRef.current?.focus({ preventScroll: true });
+      const isStackedLayout = window.matchMedia?.('(max-width: 1023px)').matches;
+      if (isStackedLayout) {
+        const prefersReducedMotion = window.matchMedia?.(
+          '(prefers-reduced-motion: reduce)'
+        ).matches;
+        panelRef.current?.scrollIntoView({
+          behavior: prefersReducedMotion ? 'auto' : 'smooth',
+          block: 'start',
+        });
+      }
+    });
+    return () => cancelAnimationFrame(frame);
   }, [room?.id]);
 
   // Scroll the re-scan status banner into view whenever a re-scan completes
@@ -111,6 +127,7 @@ export function CursePanel({
 
   return (
     <aside
+      ref={panelRef}
       role="dialog"
       aria-modal="false"
       aria-labelledby="curse-panel-title"
@@ -312,7 +329,7 @@ export function CursePanel({
               <>
                 <div className="flex items-center justify-between gap-3">
                   <p className="text-xs text-text-secondary">
-                    Requests a structured fix specification for this room only.
+                    Generates a deterministic fix plan locally (zero API keys required).
                   </p>
                   <Button
                     variant="primary"
@@ -366,7 +383,7 @@ export function CursePanel({
                         </h3>
                         {aiResponse.isOfflineTemplate && (
                           <span className="rounded bg-surface-light border border-border-subtle px-2 py-0.5 text-[11px] font-mono text-text-primary">
-                            Offline oracle (template)
+                            Deterministic plan
                           </span>
                         )}
                       </div>

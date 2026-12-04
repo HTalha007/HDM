@@ -279,6 +279,82 @@ describe('buildKiroExport (deterministic Kiro handoff)', () => {
     expect(output).not.toContain('Missing root README');
   });
 
+  test('includes conditional template recommendations strictly for triggered detectors (D-1 to D-4)', () => {
+    const partialRooms: RoomData[] = [
+      makeRoom({
+        path: 'src/long.ts',
+        severity: 'medium',
+        lineCount: 550,
+        issues: [
+          {
+            detector: 'D-1',
+            type: 'Long File',
+            line: null,
+            message: 'File has 550 lines',
+            severity: 'medium',
+          },
+        ],
+      }),
+      makeRoom({
+        id: 'the-cellar',
+        path: '',
+        name: 'The Cellar',
+        isVirtual: true,
+        lineCount: 0,
+        severity: 'light',
+        issues: [
+          {
+            detector: 'D-4',
+            type: 'No CI Workflow',
+            line: null,
+            message: 'No CI workflow found',
+            severity: 'light',
+          },
+        ],
+      }),
+    ];
+
+    const partialOutput = buildKiroExport('acme/partial', partialRooms, DEFAULT_KIRO_EXPORT_CONFIG);
+    const beforeBegin = partialOutput.slice(0, partialOutput.indexOf('\nBEGIN FINDINGS\n'));
+    expect(beforeBegin).toContain('## Suggested approach by detector');
+    expect(beforeBegin).toContain('- D-1 (Long File):');
+    expect(beforeBegin).toContain('- D-4 (Foundation / The Cellar):');
+    expect(beforeBegin).not.toContain('- D-2 (TODO/FIXME/HACK):');
+    expect(beforeBegin).not.toContain('- D-3 (Missing Documentation):');
+
+    const allFourRooms: RoomData[] = [
+      ...partialRooms,
+      makeRoom({
+        path: 'src/todo.ts',
+        severity: 'light',
+        ghostCount: 1,
+        issues: [
+          {
+            detector: 'D-2',
+            type: 'TODO Comment',
+            line: 5,
+            message: 'TODO found: clean up',
+            severity: 'light',
+          },
+          {
+            detector: 'D-3',
+            type: 'Missing Documentation',
+            line: 1,
+            message: 'Missing header',
+            severity: 'light',
+          },
+        ],
+      }),
+    ];
+
+    const fullOutput = buildKiroExport('acme/all-four', allFourRooms, DEFAULT_KIRO_EXPORT_CONFIG);
+    const fullBeforeBegin = fullOutput.slice(0, fullOutput.indexOf('\nBEGIN FINDINGS\n'));
+    expect(fullBeforeBegin).toContain('- D-1 (Long File):');
+    expect(fullBeforeBegin).toContain('- D-2 (TODO/FIXME/HACK):');
+    expect(fullBeforeBegin).toContain('- D-3 (Missing Documentation):');
+    expect(fullBeforeBegin).toContain('- D-4 (Foundation / The Cellar):');
+  });
+
   test('returns a clear nothing-to-export result for empty or all-clean inputs', () => {
     const emptyResult = buildKiroExport('acme/empty', [], DEFAULT_KIRO_EXPORT_CONFIG);
     expect(emptyResult.toLowerCase()).toContain('nothing to export');

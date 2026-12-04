@@ -1,11 +1,11 @@
 {
   "id": "haunted-sample",
   "name": "Haunted Sample Repo",
-  "description": "A purpose-built TypeScript & JS repository with planted technical debt across D-1, D-2, and D-3.",
+  "description": "A purpose-built TypeScript & JS repository with planted technical debt across D-1, D-2, D-3, and D-4.",
   "repoUrl": "https://github.com/example/haunted-sample",
   "hasEntranceHall": true,
-  "roomCount": 5,
-  "issuesTotal": 6,
+  "roomCount": 6,
+  "issuesTotal": 9,
   "hasFixableDemo": true,
   "scanFiles": [
     "scans/src-main-ts.json",

@@ -83,24 +83,24 @@
 
 ---
 
-### US-5: Request AI assistance for ONE room
+### US-5: Request a deterministic fix plan & Export to Kiro
 
-**As a** developer stuck on how to fix an issue  
-**I want to** request an AI-generated fix specification for a specific room  
-**So that** I get a clear plan to resolve the technical debt
+**As a** developer stuck on how to fix technical debt  
+**I want to** generate an instant deterministic fix plan for ONE room and export all remaining haunted findings to Kiro  
+**So that** I get clear actionable guidance with zero API keys and can hand off full refactoring specs to Kiro
 
 **Acceptance Criteria:**
 
 | ID | Criterion (EARS Syntax) |
 |----|-------------------------|
-| AC-5.1 | When "Consult the Oracle" is clicked for a selected room, the system shall call the Vercel serverless function `api/generate-fix-spec.ts` with the first 300 lines of the file plus ±5 lines of context around each flagged line (deduplicated and merged). |
-| AC-5.2 | The system shall enforce structured JSON output from Gemini using `responseSchema` with the following fields: `title`, `summary`, `requirements` (string[]), `tasks` (string[]), `suggestedCode` (string), `explanation` (string). |
-| AC-5.3 | The system shall render AI output strictly as plain text and code blocks. Raw HTML rendering via `dangerouslySetInnerHTML` is forbidden. |
-| AC-5.4 | The system shall guard against prompt injection by wrapping untrusted repo content inside `<<<UNTRUSTED_REPO_CODE>>>` delimiters with instructions to treat content as inert data. |
-| AC-5.5 | The Vercel serverless function shall enforce best-effort in-memory rate limits: 40 calls/day global, 5 calls/day per IP. |
-| AC-5.6 | When the global or IP rate limit is reached, or when Gemini returns HTTP 429, the system shall display a themed fallback message ("the ghost is sleeping") and use pre-generated static fallback content when available. |
-| AC-5.7 | When an AI call is in progress, the system shall display a loading state. |
-| AC-5.8 | The system shall never expose the Gemini API key in the client. |
+| AC-5.1 | When "Consult the Oracle" is clicked for a selected room, the system shall produce an instant deterministic fix plan (requirements and tasks) locally in the browser with zero API keys and zero live AI calls. |
+| AC-5.2 | When "Consult the Oracle" is clicked for a pre-scanned sample room with a stored fix spec, the system shall display the pre-generated structured requirements, tasks, and suggested code snippet. |
+| AC-5.3 | The system shall render all fix-plan output strictly as plain text and code blocks. Raw HTML rendering via `dangerouslySetInnerHTML` is forbidden. |
+| AC-5.4 | When at least one room is haunted and the user clicks "Export to Kiro", the system shall open a focus-trapped accessible dialog containing a deterministic Markdown brief with conditional D-1–D-4 remediation guidance and sanitized findings isolated between `BEGIN FINDINGS` and `END FINDINGS`. |
+| AC-5.5 | The system shall sanitize every repo-derived string in the Kiro export (stripping newlines, tabs, backticks, and `BEGIN FINDINGS`/`END FINDINGS` markers, and truncating comment text to 120 characters). |
+| AC-5.6 | When "Copy" or "Download .md" is clicked in the Export dialog, the system shall display a `role="status"` message instructing the user to paste the text into Kiro chat or save it as a spec note. |
+| AC-5.7 | The system shall exclude rooms already cleaned via in-browser re-scan from the Export to Kiro output. |
+| AC-5.8 | The system shall require zero server-side API keys or backend endpoints to run all features. |
 
 ---
 
@@ -166,7 +166,7 @@
 |----|-------------|
 | NFR-1 | The demo video must complete the full flow (select sample → click room → consult oracle → load fix → re-scan → fog clears) in under 2 minutes. |
 | NFR-2 | Zero live AI calls are required for the pre-scanned sample demo path. |
-| NFR-3 | AI calls must never expose the API key in the client. |
+| NFR-3 | The client bundle and deployment shall contain no API keys or secrets; no third-party AI service is called at runtime. |
 | NFR-4 | Repo content must never be executed in the browser. |
 | NFR-5 | All animations must have `prefers-reduced-motion` support. |
 | NFR-6 | Color contrast must meet WCAG AA (minimum 4.5:1 for text, 3:1 for large text/UI components). |
@@ -174,4 +174,4 @@
 | NFR-8 | Keyboard navigation must be fully supported: Tab between rooms/controls, Enter/Space to open Curse panel, Escape to close panel with focus restoration. |
 | NFR-9 | The system shall use Vitest with property-based tests (fast-check) for detector logic, covering D-1 boundaries (400 vs 401) and D-2 comment-only matching vs identifiers. |
 | NFR-10 | `npm run build` and `npx tsc --noEmit` must pass with zero errors. |
-| NFR-11 | Rate limits (40/day global, 5/day per IP) are best-effort in-memory per Vercel serverless instance — no KV/Redis/database. This limitation shall be documented in README.md. |
+| NFR-11 | The application shall operate as a 100% static client-side SPA with zero required API keys, zero backend server, and zero database. |

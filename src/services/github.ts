@@ -13,6 +13,8 @@ import type {
 } from '../types';
 import {
   CACHE_PREFIX,
+  CACHE_TTL_MS,
+  CODE_EXTENSIONS,
   MAX_FILES_TO_FETCH,
   SKIPPED_PATTERNS,
   WHITELISTED_EXTENSIONS,
@@ -96,8 +98,36 @@ export function shouldScan(path: string): boolean {
   return WHITELISTED_EXTENSIONS.includes(ext);
 }
 
+const ROOT_README_REGEX = /^README(\..+)?$/i;
+
+/**
+ * Orders qualifying blobs so the limited fetch budget goes to what detectors can use:
+ * root README first (for the D-4 short-README check), then source-code files,
+ * then prose/data files (.md, .json). Original tree order is kept within each group.
+ */
+export function prioritizeBlobs<T extends { path: string }>(blobs: readonly T[]): T[] {
+  const rank = (path: string): number => {
+    if (ROOT_README_REGEX.test(path)) return 0;
+    return CODE_EXTENSIONS.includes(getFileExtension(path)) ? 1 : 2;
+  };
+  return blobs
+    .map((blob, index) => ({ blob, index, rank: rank(blob.path) }))
+    .sort((a, b) => a.rank - b.rank || a.index - b.index)
+    .map(({ blob }) => blob);
+}
+
 function getCacheKey(owner: string, repo: string): string {
   return `${CACHE_PREFIX}github:${owner.toLowerCase()}:${repo.toLowerCase()}`;
+}
+
+/**
+ * True when a cache entry is younger than CACHE_TTL_MS (fresh enough to skip the tree API call).
+ */
+export function isCacheFresh(fetchedAt: string, now: number = Date.now()): boolean {
+  const fetchedMs = Date.parse(fetchedAt);
+  if (Number.isNaN(fetchedMs)) return false;
+  const age = now - fetchedMs;
+  return age >= 0 && age < CACHE_TTL_MS;
 }
 
 export function readCachedRepo(owner: string, repo: string): GitHubCacheEntry | null {
@@ -231,6 +261,19 @@ export async function scanGitHubRepo(
   const { owner, repo } = repoRef;
   const cached = readCachedRepo(owner, repo);
 
+  // Fresh same-session cache: reuse it entirely (zero GitHub API calls)
+  if (cached && isCacheFresh(cached.fetchedAt)) {
+    return {
+      repoRef,
+      tree: cached.tree,
+      treeTruncated: cached.treeTruncated,
+      files: cached.files,
+      truncated: cached.truncated,
+      totalQualifyingFiles: cached.totalQualifyingFiles,
+      fromCache: true,
+    };
+  }
+
   let tree: GitHubTreeNode[];
   let treeTruncated = false;
   try {
@@ -262,7 +305,7 @@ export async function scanGitHubRepo(
   );
   const totalQualifyingFiles = qualifyingBlobs.length;
   const truncated = totalQualifyingFiles > MAX_FILES_TO_FETCH;
-  const selectedBlobs = qualifyingBlobs.slice(0, MAX_FILES_TO_FETCH);
+  const selectedBlobs = prioritizeBlobs(qualifyingBlobs).slice(0, MAX_FILES_TO_FETCH);
 
   const files: Record<string, string> = {};
   const BATCH_SIZE = 6;

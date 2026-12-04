@@ -2,7 +2,7 @@
  * Deterministic "Export to Kiro" Markdown generator.
  * Pure functions only — zero AI calls, zero network calls, strict prompt-injection sanitization.
  */
-import type { CurseIssue, RoomData, Severity } from '../types';
+import type { CurseIssue, DetectorType, RoomData, Severity } from '../types';
 import { LINE_COUNT_THRESHOLD, MAX_FILES_TO_FETCH } from '../utils/constants';
 
 export interface KiroExportConfig {
@@ -82,6 +82,43 @@ function formatFactualFinding(
   return sanitizeExportText(issue.message, MAX_COMMENT_TEXT_LENGTH);
 }
 
+function buildDetectorGuidanceLines(
+  rooms: readonly RoomData[],
+  config: KiroExportConfig
+): string[] {
+  const present = new Set<DetectorType>();
+  for (const room of rooms) {
+    for (const issue of room.issues) {
+      present.add(issue.detector);
+    }
+  }
+
+  const lines: string[] = [];
+
+  if (present.has('D-1')) {
+    lines.push(
+      `- D-1 (Long File): Split cohesive helpers, types, or constants into sibling modules while preserving public exports; target <= ${config.lineCountThreshold} lines per file.`
+    );
+  }
+  if (present.has('D-2')) {
+    lines.push(
+      '- D-2 (TODO/FIXME/HACK): Inspect each flagged comment in context; implement small, low-risk fixes with tests or convert deferred items into tracked tasks and remove stale markers.'
+    );
+  }
+  if (present.has('D-3')) {
+    lines.push(
+      '- D-3 (Missing Documentation): Add concise leading header comments (/* ... */ or Python docstring) describing module purpose and exports; if root README is missing, draft a concise README covering overview, setup, and verification.'
+    );
+  }
+  if (present.has('D-4')) {
+    lines.push(
+      '- D-4 (Foundation / The Cellar): Ask me which license fits before adding a LICENSE file; add minimal smoke tests matching the existing stack; add a lightweight .github/workflows/ci.yml running checks and tests; expand a very short README if flagged.'
+    );
+  }
+
+  return lines;
+}
+
 /**
  * Builds a deterministic plain-Markdown handoff document for Kiro chat
  * from the manor's current haunted rooms.
@@ -113,6 +150,7 @@ export function buildKiroExport(
 
   const includedRooms = sortedRooms.slice(0, maxRooms);
   const omittedCount = sortedRooms.length - includedRooms.length;
+  const guidanceLines = buildDetectorGuidanceLines(includedRooms, config);
 
   const findingBlocks: string[] = includedRooms.map((room) => {
     const safeLabel = sanitizeExportText(room.path || room.name);
@@ -142,9 +180,13 @@ export function buildKiroExport(
     '',
     '## About these findings',
     '',
-    `These findings are heuristic static detector results, not verdicts, generated with a long-file threshold of ${config.lineCountThreshold} lines, comment-marker detection (TODO/FIXME/HACK), and leading header/README checks across up to ${config.maxFilesToFetch} scanned files.`,
+    `These findings are heuristic static detector results, not verdicts, generated with a long-file threshold of ${config.lineCountThreshold} lines, comment-marker detection (TODO/FIXME/HACK), leading header/README checks, and tree-only foundation checks across up to ${config.maxFilesToFetch} scanned files.`,
     `The scanner skipped ${skippedSummary}.`,
     'Rooms already illuminated via in-browser re-scan are excluded from this export.',
+    '',
+    '## Suggested approach by detector',
+    '',
+    ...guidanceLines,
     '',
     'BEGIN FINDINGS',
     findingBlocks.join('\n\n'),

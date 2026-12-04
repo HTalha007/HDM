@@ -3,6 +3,7 @@
 ```
 haunted-debt-manor/
 ├── public/
+│   ├── favicon.svg
 │   └── samples/              # Pre-scanned repo data (static JSON)
 │       └── haunted-sample/
 │           ├── manifest.json # Sample metadata (hasEntranceHall: true - NO README!)
@@ -24,45 +25,47 @@ haunted-debt-manor/
 │   │   │   ├── Button.tsx
 │   │   │   ├── Toast.tsx
 │   │   │   └── Tooltip.tsx
-│   │   ├── CursePanel.tsx           # "Curse" details + Oracle + "Edit code" tab
+│   │   ├── CursePanel.tsx           # "Curse" details + Deterministic Oracle + "Edit code" tab
+│   │   ├── ExportKiroDialog.tsx     # Accessible modal dialog for "Export to Kiro"
 │   │   └── CodeEditor.tsx           # Simple in-memory editor for US-6
 │   ├── services/
 │   │   ├── github.ts                # GitHub API client (1 tree call + raw.githubusercontent.com)
 │   │   ├── detector.ts              # TypeScript detectors (D-1, D-2, D-3, zero AI)
 │   │   ├── foundation.ts            # D-4 repo-level foundation detector ("The Cellar", zero AI)
-│   │   ├── kiro-export.ts           # Deterministic "Export to Kiro" Markdown builder
-│   │   ├── ai-client.ts             # Serverless function interface + Offline Oracle template
+│   │   ├── kiro-export.ts           # Deterministic "Export to Kiro" Markdown builder (4-metric playbook)
+│   │   ├── ai-client.ts             # Deterministic local fix-plan builder + sample fix loader (zero API key)
 │   │   └── sample-loader.ts         # Loads pre-scanned samples
 │   ├── types/
 │   │   └── index.ts                 # Shared TypeScript types (Severity, RoomData, etc.)
 │   ├── hooks/
 │   │   ├── useManor.ts              # Mansion state management
-│   │   └── useAI.ts                 # AI call orchestration with rate-limit handling
+│   │   └── useAI.ts                 # Fix-plan orchestration
 │   ├── utils/
 │   │   ├── constants.ts             # Configuration constants (LINE_COUNT_THRESHOLD = 400, etc.)
 │   │   ├── formatters.ts
 │   │   └── layout.ts                # Deterministic wing/grid layout algorithm
 │   ├── App.tsx
 │   └── main.tsx
-├── api/                             # Vercel serverless function (NO other backend)
-│   └── generate-fix-spec.ts         # Gemini API call + best-effort in-memory rate limits
-├── .env.example                     # Environment variables template (GEMINI_API_KEY, GEMINI_MODEL)
+├── tests/                           # Vitest + fast-check test suites
+│   ├── detector.test.ts
+│   ├── foundation.test.ts
+│   ├── github.test.ts
+│   └── kiro-export.test.ts
 ├── tailwind.config.js
 ├── tsconfig.json
 ├── vite.config.ts
-├── vitest.config.ts                 # Vitest + fast-check for detector property tests
-└── README.md                        # Documents rate-limit best-effort limitation
+├── vitest.config.ts
+└── README.md
 ```
 
 ## Key architectural decisions
-- **Mansion as data**: Room positions computed deterministically by folder grouping (wings) + grid (max 25 rooms + optional Entrance Hall)
-- **No separate layout engine**: deterministic algorithm in `utils/layout.ts`
-- **Detector pattern**: Pure TypeScript functions in `services/detector.ts`, tested with Vitest + fast-check
-- **AI interface**: Single function with provider swap capability, output via `responseSchema` for structured JSON
-- **Static samples**: Mirror live data structure for drop-in fallback
-- **In-browser editing**: "Edit code" tab uses in-memory content map, no GitHub write access
-- **Rate limits**: Best-effort in-memory per Vercel instance, documented honestly in README
-- **Sample data**: No README.md in sample, ensuring Entrance Hall appears; suggestedCode includes JSDoc, no TODO/FIXME/HACK, under 400 lines
+- **100% static client-side SPA**: Zero backend server, zero database, zero API keys required — deploys cleanly to any static host
+- **Mansion as data**: Deterministic folder wings (`Entrance`, code wings, `Foundation`) with arched room cards and multi-layer CSS fog
+- **Detector pattern**: Pure TypeScript functions in `services/detector.ts` (`D-1`–`D-3`) and `services/foundation.ts` (`D-4`), tested with Vitest + `fast-check`
+- **Kiro-native handoff**: `Export to Kiro` produces a sanitized, delimiter-isolated Markdown brief with conditional D-1–D-4 guidance for `.kiro/specs/debt-cleanup`
+- **Static samples**: Mirror live data structure for instant zero-network demo
+- **In-browser editing**: "Edit code" tab uses an in-memory content map with real detector re-scans, no GitHub write access
+- **Sample data**: No README.md in sample, ensuring Entrance Hall appears; `The Cellar` computed from sample file paths; `suggestedCode` includes JSDoc, no TODO/FIXME/HACK, under 400 lines
 
 ## Severity Calibration (Single Source of Truth: `src/services/detector.ts` & `src/services/foundation.ts`)
 | Detector | Trigger | Severity Mapping | Ghosts |

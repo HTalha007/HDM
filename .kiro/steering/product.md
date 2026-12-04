@@ -11,7 +11,7 @@ Solo developers and small teams who want a visceral, memorable way to see and ad
 1. **Landing**: Show pre-scanned sample repo, click to enter manor
 2. **Mansion view**: See rooms (files) with fog density matching issue severity
 3. **Interaction**: Click a haunted room, see the curse (issue + line ref)
-4. **AI assist**: Request a fix spec for ONE room
+4. **Oracle**: Get an instant deterministic fix plan for ONE room (zero API keys); hand remaining debt to Kiro via Export to Kiro
 5. **Resolution**: Re-scan after "fixing", watch fog clear and lights turn on
 
 ## Success metric

@@ -1,59 +1,46 @@
 # Haunted Debt Manor — Technical Stack & Constraints
 
-## Frontend
-- React 18+ with TypeScript
+## Frontend (100% Static Client-Side SPA)
+- React 18+ with TypeScript (strict mode)
 - Tailwind CSS for styling
 - Vite as build tool
-- SVG/CSS for mansion rendering (NO 3D libraries)
+- HTML/CSS arched room cards + inline SVG graphics (NO 3D libraries)
 
 ## State management
-- Browser-only: sessionStorage for caching
-- No database, no backend server
+- Browser-only: React state + `sessionStorage` for GitHub scan caching
+- Zero database, zero backend server, zero required API keys
 - In-memory content map for "Edit code" tab in CursePanel
 
 ## GitHub integration
-- ONE recursive tree API call: `GET /repos/{owner}/{repo}/git/trees/HEAD?recursive=1`
-- Individual file contents fetched from `raw.githubusercontent.com` (not REST API content endpoint)
-- MAX_FILES_TO_FETCH = 25 (strict cap)
-- Skipped paths: binaries, lockfiles, node_modules/, dist/, build/, vendor/, *.min.*
-- Whitelisted extensions: .ts, .tsx, .js, .jsx, .py, .css, .html, .json, .md
-- Respect unauthenticated rate limits
-- Cache results in sessionStorage
+- ONE recursive tree API call: `GET /repos/{owner}/{repo}/git/trees/HEAD?recursive=1` (preserving `truncated` flag for D-4)
+- Individual file contents fetched from `raw.githubusercontent.com/{owner}/{repo}/HEAD/{filePath}` (not REST API content endpoint)
+- `MAX_FILES_TO_FETCH = 25` (strict cap)
+- Skipped paths: binaries, lockfiles, `node_modules/`, `dist/`, `build/`, `vendor/`, `*.min.*`
+- Whitelisted extensions: `.ts`, `.tsx`, `.js`, `.jsx`, `.py`, `.css`, `.html`, `.json`, `.md`
+- Respect unauthenticated rate limits; fall back to cached `sessionStorage` data when available
 
-## AI integration (Vercel serverless function)
-- Provider: Google Gemini (AI Studio free tier)
-- Function: `api/generate-fix-spec.ts`
-- API key: server-side env var only, never exposed to client
-- Model: configurable via env var (Flash-Lite default)
-- Input: first 300 lines of file + ±5 lines context around flagged lines
-- Output: structured JSON via Gemini `responseSchema`
-- Rate limits (best-effort, in-memory per instance, no KV/Redis):
-  - 40 calls/day global cap
-  - 5 calls/day per-IP cap
-- On cap/429: themed fallback message + static JSON fallback
-- Document rate-limit limitation honestly in README.md
+## Fix Plans & Kiro Handoff (Zero AI / Zero API Key)
+- Room-level Oracle generates instant deterministic fix plans (requirements + tasks) locally in the browser, plus deterministic D-3 header-template prepend for in-browser re-scanning
+- Pre-scanned sample rooms also display static pre-generated fix specs with clean `suggestedCode`
+- **Export to Kiro** (`src/services/kiro-export.ts`) generates a deterministic Markdown brief with conditional D-1–D-4 remediation guidance and sanitized findings bounded by `BEGIN FINDINGS` / `END FINDINGS`, ready to paste into Kiro chat to author `.kiro/specs/debt-cleanup`
 
 ## Security
-- Repo content treated as untrusted input
-- Never execute repo code in browser
-- Guard AI prompts: wrap repo content in `<<<UNTRUSTED_REPO_CODE>>>...<<<END_UNTRUSTED_REPO_CODE>>>` delimiters
-- AI output rendered as plain text/code blocks only — NO `dangerouslySetInnerHTML`
+- Repo content treated as untrusted input and never executed in the browser
+- All repo-derived strings in Kiro exports are sanitized (newlines, tabs, backticks, and `BEGIN FINDINGS`/`END FINDINGS` markers stripped; comment text truncated to 120 chars)
+- All fix-plan and export output rendered strictly as plain text / `<textarea>` / `<pre><code>` — NO `dangerouslySetInnerHTML`
 
 ## Pre-scanned samples
 - Static JSON in `public/samples/haunted-sample/`
-- Zero live AI calls in demo-critical path
-- Demonstrates D-1, D-2, D-3 and includes "Load suggested fix" -> "Re-scan" resolution path
+- Zero network calls and zero live AI calls in demo-critical path
+- Demonstrates D-1, D-2, D-3, D-4 ("The Cellar"), and the "Load suggested fix" -> "Re-scan this room" resolution path
 
 ## Configuration constants
-- LINE_COUNT_THRESHOLD: 400 (single configurable constant)
-- MAX_FILES_TO_FETCH: 25
-- AI_MAX_TOKENS: configurable (small)
-- GHOST_CAP: 3 (for D-2)
-- CONTEXT_LINES: 5 (lines around flagged lines for AI prompt)
-- MAX_AI_INPUT_LINES: 300
+- `LINE_COUNT_THRESHOLD`: 400 (single configurable constant)
+- `MAX_FILES_TO_FETCH`: 25
+- `GHOST_CAP`: 3 (for D-2)
+- `DEFAULT_EXPORT_MAX_ROOMS`: 12 (for Export to Kiro)
+- `MAX_COMMENT_TEXT_LENGTH`: 120 (for Export to Kiro sanitization)
 
 ## Testing
-- Vitest with property-based tests (fast-check) for detector.ts
-- D-1 boundaries: 400 vs 401 lines, severity tiers
-- D-2: comment-only matching, false-positive prevention (todoList, strings), exact line refs, ghost cap
-- `npm run build` and `npx tsc --noEmit` must pass with zero errors
+- Vitest with property-based tests (`fast-check`) for `detector.ts`, plus unit suites for `foundation.ts` (`D-4`) and `kiro-export.ts`
+- `npm run build`, `npx tsc --noEmit`, and `npm run test` must pass with zero errors

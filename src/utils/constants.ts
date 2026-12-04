@@ -18,6 +18,8 @@ export const GLOBAL_DAILY_AI_CAP = 40;
 export const IP_DAILY_AI_CAP = 5;
 
 export const CACHE_PREFIX = 'haunted-debt:';
+/** Same-session re-scans within this window reuse sessionStorage and skip the GitHub API. */
+export const CACHE_TTL_MS = 10 * 60 * 1000;
 
 export const SEVERITY_ORDER: readonly Severity[] = [
   'none',
@@ -36,6 +38,21 @@ export const WHITELISTED_EXTENSIONS: readonly string[] = [
   '.html',
   '.json',
   '.md',
+] as const;
+
+/**
+ * Source-code extensions that D-1 (Long File) applies to and that are prioritized
+ * when choosing which MAX_FILES_TO_FETCH files to scan. Prose/data files (.md, .json)
+ * are still scanned for context but never flagged as "long" (e.g. CHANGELOG.md, fixtures).
+ */
+export const CODE_EXTENSIONS: readonly string[] = [
+  '.ts',
+  '.tsx',
+  '.js',
+  '.jsx',
+  '.py',
+  '.css',
+  '.html',
 ] as const;
 
 export const MODULE_DOC_EXTENSIONS: readonly string[] = [

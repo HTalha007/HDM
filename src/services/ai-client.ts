@@ -1,13 +1,12 @@
 /**
- * Client-side interface to the Vercel serverless Oracle endpoint (api/generate-fix-spec.ts),
- * static pre-scanned sample loader, and deterministic Offline Oracle template fallback.
+ * 100% deterministic, zero-API-key fix-plan builder:
+ * - Pre-scanned samples load static pre-generated JSON (zero network/AI calls).
+ * - Live repositories generate instant deterministic requirements & tasks from detected issues,
+ *   plus a deterministic header-prepend helper for D-3 so the Edit code -> Re-scan loop works offline.
+ * - Full AI-assisted refactoring is handed off cleanly via "Export to Kiro".
  */
 import type { CurseIssue, FixSpecRequest, FixSpecResponse } from '../types';
-import {
-  CONTEXT_LINES,
-  LINE_COUNT_THRESHOLD,
-  MAX_AI_INPUT_LINES,
-} from '../utils/constants';
+import { LINE_COUNT_THRESHOLD } from '../utils/constants';
 import { getFileExtension, getFileName } from '../utils/formatters';
 import { loadAIFix } from './sample-loader';
 
@@ -17,24 +16,9 @@ export interface OracleResult {
   rateLimited: boolean;
 }
 
-interface ServerlessErrorPayload {
-  error?: string;
-  message?: string;
-  fallback?: FixSpecResponse | null;
-}
-
-const NOT_CONFIGURED_NOTICE =
-  'Live AI Oracle is not configured on this server — showing Offline oracle (template) built from detected issues.';
-
-const RATE_LIMITED_NOTICE =
-  'Live AI Oracle rate limit reached (the ghost is sleeping) — showing Offline oracle (template) built from detected issues.';
-
-const ENDPOINT_FAILED_NOTICE =
-  'Live AI Oracle is temporarily unavailable — showing Offline oracle (template) built from detected issues.';
-
 /**
  * Deterministic template-based fix-spec built solely from detected issues
- * (requirements + tasks only, no generated code). Eliminates Oracle dead ends.
+ * (requirements + tasks only, no generated code). Zero API keys, zero dead ends.
  */
 export function buildOfflineFixSpec(
   filePath: string,
@@ -85,21 +69,21 @@ export function buildOfflineFixSpec(
   return {
     filePath,
     title: `Fix Plan for ${fileName}`,
-    summary: `Deterministic checklist generated from ${issues.length} detected ${
+    summary: `Deterministic checklist generated locally from ${issues.length} detected ${
       issues.length === 1 ? 'curse' : 'curses'
     } in ${filePath}.`,
     requirements,
     tasks,
     suggestedCode: '',
     explanation:
-      'Built deterministically from the static detector results without live AI code generation.',
+      'Generated deterministically in the browser with zero API keys. For full AI-assisted spec creation and code edits, use "Export to Kiro" in the header.',
     isOfflineTemplate: true,
   };
 }
 
 /**
  * Deterministic header-comment prepend for D-3 so the Edit code -> Re-scan loop
- * works end-to-end without AI.
+ * works end-to-end without any AI call or API key.
  */
 export function buildDeterministicD3HeaderFix(
   filePath: string,
@@ -127,10 +111,8 @@ export function buildDeterministicD3HeaderFix(
 }
 
 /**
- * Requests a structured fix specification for a single room.
- * - In sample mode, loads pre-generated static JSON with ZERO live AI calls (NFR-2).
- * - In live mode, calls POST /api/generate-fix-spec and falls back to Offline oracle (template)
- *   on 429, missing server configuration, or endpoint failure.
+ * Produces a structured fix specification for a single room with ZERO live AI calls
+ * and ZERO API keys required.
  */
 export async function requestFixSpec(
   request: FixSpecRequest,
@@ -148,76 +130,10 @@ export async function requestFixSpec(
         rateLimited: false,
       };
     }
-    return {
-      fixSpec: buildOfflineFixSpec(request.filePath, request.issues),
-      fallbackNotice:
-        'No pre-generated prophecy stored for this sample room — showing Offline oracle (template).',
-      rateLimited: false,
-    };
   }
 
-  let response: Response;
-  try {
-    response = await fetch('/api/generate-fix-spec', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        filePath: request.filePath,
-        fileContent: request.fileContent,
-        issues: request.issues,
-        contextLines: request.contextLines ?? CONTEXT_LINES,
-        maxInputLines: request.maxInputLines ?? MAX_AI_INPUT_LINES,
-      }),
-    });
-  } catch {
-    return {
-      fixSpec: buildOfflineFixSpec(request.filePath, request.issues),
-      fallbackNotice: NOT_CONFIGURED_NOTICE,
-      rateLimited: false,
-    };
-  }
-
-  if (response.status === 429) {
-    let payload: ServerlessErrorPayload = {};
-    try {
-      payload = (await response.json()) as ServerlessErrorPayload;
-    } catch {
-      // Ignore malformed JSON on 429
-    }
-    return {
-      fixSpec: payload.fallback ?? buildOfflineFixSpec(request.filePath, request.issues),
-      fallbackNotice: payload.message
-        ? `${payload.message} Showing Offline oracle (template).`
-        : RATE_LIMITED_NOTICE,
-      rateLimited: true,
-    };
-  }
-
-  if (!response.ok) {
-    let payload: ServerlessErrorPayload = {};
-    try {
-      payload = (await response.json()) as ServerlessErrorPayload;
-    } catch {
-      // Non-JSON error (e.g., 404 from local vite dev without Vercel serverless)
-    }
-
-    const isNotConfigured =
-      response.status === 404 ||
-      payload.error === 'not-configured' ||
-      payload.error === 'server-config';
-
-    return {
-      fixSpec: payload.fallback ?? buildOfflineFixSpec(request.filePath, request.issues),
-      fallbackNotice: isNotConfigured ? NOT_CONFIGURED_NOTICE : ENDPOINT_FAILED_NOTICE,
-      rateLimited: false,
-    };
-  }
-
-  const fixSpec = (await response.json()) as FixSpecResponse;
   return {
-    fixSpec,
+    fixSpec: buildOfflineFixSpec(request.filePath, request.issues),
     fallbackNotice: null,
     rateLimited: false,
   };

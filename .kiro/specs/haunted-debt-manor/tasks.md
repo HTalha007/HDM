@@ -7,7 +7,7 @@
 - [x] Install Tailwind CSS and configure
 - [x] Set up Vitest + fast-check for testing
 - [x] Configure TypeScript (strict mode, paths)
-- [x] Create .env.example with GEMINI_API_KEY, GEMINI_MODEL
+- [x] ~~Create .env.example with GEMINI_API_KEY, GEMINI_MODEL~~ (superseded: app is 100% static, no env vars)
 - *References: NFR-10*
 
 ### 1.2 Shared Types & Constants (1h)
@@ -82,10 +82,10 @@
 - *References: AC-6.1*
 
 ### 2.5 AI Client Service (2h)
-- [x] Implement ai-client.ts calling Vercel serverless function
+- [x] Implement ai-client.ts as a deterministic local fix-plan builder + static sample spec loader (zero API key)
 - [x] Handle loading states (AC-5.7)
-- [x] Handle rate limit and 429 fallbacks with themed messages (AC-5.5, AC-5.6)
-- *References: AC-5.1, AC-5.5, AC-5.6, AC-5.7, design.md "AI Client"*
+- [x] Deterministic D-3 header prepend so Load suggested fix → Re-scan works offline
+- *References: AC-5.1, AC-5.7, design.md "Oracle Fix Plans (Deterministic, Client-Side)"*
 
 ### 2.6 LandingView Component (1h)
 - [x] Create LandingView.tsx with sample repo cards
@@ -96,18 +96,13 @@
 
 ---
 
-## Day 3: Integration, Serverless, & Polish
+## Day 3: Integration & Polish
 
-### 3.1 Vercel Serverless Function (3h)
-- [x] Create api/generate-fix-spec.ts with @vercel/node
-- [x] Enforce POST method only
-- [x] Implement client IP extraction from x-forwarded-for
-- [x] Implement best-effort in-memory rate limiter (40/day global, 5/day IP)
-- [x] Implement context slicer: first 300 lines + ±5 context around flagged lines
-- [x] Implement Gemini API call with systemInstruction and responseSchema
-- [x] Implement JSON parsing from Gemini response
-- [x] Handle 429 and rate limit fallbacks
-- *References: AC-5.1, AC-5.2, AC-5.4, AC-5.5, AC-5.6, AC-5.8, NFR-11, design.md "Vercel Serverless API Specification"*
+### 3.1 Static Architecture (superseded serverless function)
+- [x] Remove api/generate-fix-spec.ts, .env.example and @vercel/node — no backend, no API keys
+- [x] Add Export to Kiro (sanitized Markdown handoff) for AI-assisted cleanup in Kiro chat
+- [x] Add D-4 foundation checks (The Cellar)
+- *References: AC-5.8, NFR-3, NFR-11, design.md "Oracle Fix Plans (Deterministic, Client-Side)"*
 
 ### 3.2 US-6 Re-scan Flow (2h)
 - [x] Implement "Load suggested fix" button preferring aiResponse first (AC-6.2)
@@ -154,9 +149,9 @@
 | 2.2 MansionView | AC-3.3, AC-3.4, AC-3.7, AC-3.8, AC-3.9 | NFR-8 |
 | 2.3 CursePanel | AC-4.1, AC-4.2, AC-4.3, AC-4.4, AC-4.5, AC-4.6, AC-5.3 | NFR-7 |
 | 2.4 CodeEditor | AC-6.1 | — |
-| 2.5 AI Client | AC-5.1, AC-5.5, AC-5.6, AC-5.7 | — |
+| 2.5 AI Client | AC-5.1, AC-5.7 | — |
 | 2.6 LandingView | AC-1.5, AC-1.6, AC-2.1, AC-2.2 | — |
-| 3.1 Serverless API | AC-5.2, AC-5.4, AC-5.5, AC-5.6, AC-5.8 | NFR-11 |
+| 3.1 Static Architecture | AC-5.8 | NFR-3, NFR-11 |
 | 3.2 US-6 Re-scan | AC-6.2, AC-6.3, AC-6.4, AC-6.5, AC-6.6 | — |
 | 3.3 App Integration | All US | — |
 | 3.4 Accessibility | AC-3.9 | NFR-5, NFR-6, NFR-8 |
@@ -179,7 +174,7 @@
 - [x] Keyboard navigation works
 
 ### End of Day 3 (Feature Complete)
-- [x] AI Oracle calls work with rate limits
+- [x] Oracle produces deterministic fix plans with zero API keys
 - [x] Re-scan clears fog for fixed rooms
 - [ ] Pre-scanned sample demo completes in under 2 minutes (manual browser walkthrough)
 - [x] All accessibility requirements met

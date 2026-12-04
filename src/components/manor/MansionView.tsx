@@ -163,18 +163,16 @@ export function MansionView({
           className="flex flex-wrap gap-5 items-start"
         >
           {manor.wings.map((wing) => {
-            const colsClass =
-              wing.rooms.length === 1
-                ? 'grid-cols-1 min-w-[164px]'
-                : wing.rooms.length === 2
-                  ? 'grid-cols-2 min-w-[300px]'
-                  : 'grid-cols-2 sm:grid-cols-3 min-w-[300px]';
+            // Preferred wing width: up to 3 room columns of >= 132px, but never wider than the container
+            const preferredColumns = Math.min(3, Math.max(1, wing.rooms.length));
+            const flexBasis = `${preferredColumns * 148 + 34}px`;
 
             return (
               <div
                 key={wing.name}
                 aria-label={`${wing.name} wing`}
-                className="flex-1 basis-[210px] rounded-xl bg-surface-dark/70 border border-border-subtle p-4 space-y-3.5"
+                style={{ flexBasis }}
+                className="grow shrink min-w-0 max-w-full rounded-xl bg-surface-dark/70 border border-border-subtle p-4 space-y-3.5"
               >
                 <div className="flex items-center justify-between border-b border-border-subtle pb-2">
                   <h2 className="font-display text-xs font-semibold tracking-[0.08em] uppercase text-[#D0D3DF]">
@@ -185,7 +183,7 @@ export function MansionView({
                   </span>
                 </div>
 
-                <div className={`grid gap-4 ${colsClass}`}>
+                <div className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(120px,1fr))]">
                   {wing.rooms.map((room) => (
                     <Room
                       key={room.id}
