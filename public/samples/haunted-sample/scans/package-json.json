@@ -1,0 +1,11 @@
+{
+  "id": "package.json",
+  "path": "package.json",
+  "name": "package.json",
+  "lineCount": 13,
+  "content": "{\n  \"name\": \"haunted-sample\",\n  \"version\": \"1.0.0\",\n  \"private\": true,\n  \"description\": \"Pre-scanned sample repository for Haunted Debt Manor\",\n  \"type\": \"module\",\n  \"scripts\": {\n    \"build\": \"tsc\"\n  },\n  \"devDependencies\": {\n    \"typescript\": \"^5.7.0\"\n  }\n}",
+  "issues": [],
+  "severity": "none",
+  "ghostCount": 0,
+  "wing": "Root"
+}

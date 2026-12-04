@@ -1,0 +1,203 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-deep: #0D0D0F;
+  --bg-manor: #141418;
+  --surface-dark: #1A1A1F;
+  --surface-light: #25252B;
+  --border-subtle: #2F2F35;
+
+  --text-primary: #F5F5F7;
+  --text-secondary: #A1A1A6;
+  --text-muted: #85858D;
+  --text-on-accent: #0D0D0F;
+
+  --accent-warm: #D4A84B;
+  --accent-warm-hover: #E5BC5A;
+  --severity-light: #9DB2CC;
+  --severity-medium: #8F74B8;
+  --severity-heavy: #426E65;
+  --ghost-white: #E8E8F0;
+  --success-lit: #7CB87C;
+
+  --focus-ring: #D4A84B;
+  --hover-bg: #2A2A30;
+}
+
+*:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* Arched gothic room card */
+.room-card {
+  border-radius: 52px 52px 10px 10px;
+  transition: transform 0.25s ease, border-color 0.35s ease, background-color 0.35s ease;
+}
+
+.room-card:hover {
+  transform: translateY(-2px);
+}
+
+.room-card:focus-visible {
+  outline: 2px solid var(--accent-warm);
+  outline-offset: 3px;
+}
+
+/* Multi-layer drifting fog (transform & opacity only) */
+.fog-layer {
+  position: absolute;
+  inset: -35%;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.fog-layer-1 {
+  animation: fog-drift-1 19s ease-in-out infinite alternate;
+}
+
+.fog-layer-2 {
+  animation: fog-drift-2 25s ease-in-out infinite alternate;
+}
+
+.fog-layer-3 {
+  animation: fog-drift-3 31s ease-in-out infinite alternate;
+}
+
+@keyframes fog-drift-1 {
+  0% {
+    transform: translate3d(-10%, -4%, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(10%, 5%, 0) scale(1.06);
+  }
+}
+
+@keyframes fog-drift-2 {
+  0% {
+    transform: translate3d(11%, 4%, 0) scale(1.04);
+  }
+  100% {
+    transform: translate3d(-11%, -5%, 0) scale(1);
+  }
+}
+
+@keyframes fog-drift-3 {
+  0% {
+    transform: translate3d(-6%, 8%, 0) scale(1.02);
+  }
+  100% {
+    transform: translate3d(8%, -6%, 0) scale(1.08);
+  }
+}
+
+/* Clearing sequence (triggered ONLY on real haunted -> clean re-scan transition) */
+.fog-clearing {
+  animation: fog-clear-out 800ms ease-out forwards;
+}
+
+@keyframes fog-clear-out {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Floating ghost badge & clearing banish */
+.ghost-float {
+  animation: ghost-bob 2.4s ease-in-out infinite;
+}
+
+@keyframes ghost-bob {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -3px, 0);
+  }
+}
+
+.ghost-clearing {
+  animation: ghost-banish 800ms ease-out forwards;
+}
+
+@keyframes ghost-banish {
+  0% {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(0, -24px, 0);
+    opacity: 0;
+  }
+}
+
+/* Inline SVG window animations (transform & opacity only) */
+.window-just-lit {
+  animation: window-warm-pulse 800ms ease-out 1;
+}
+
+@keyframes window-warm-pulse {
+  0% {
+    transform: scale(0.94);
+    opacity: 0.65;
+  }
+  45% {
+    transform: scale(1.1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.window-flicker {
+  animation: window-heavy-flicker 5.5s ease-in-out infinite;
+}
+
+@keyframes window-heavy-flicker {
+  0%, 42%, 46%, 78%, 82%, 100% {
+    opacity: 1;
+  }
+  44% {
+    opacity: 0.72;
+  }
+  80% {
+    opacity: 0.8;
+  }
+}
+
+/* Animated lit rooms progress bar (transform only) */
+.lit-progress-fill {
+  transform-origin: left center;
+  transition: transform 650ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Reduced motion: keep static fog visible with zero drift/flicker/pulse */
+@media (prefers-reduced-motion: reduce) {
+  .room-card,
+  .lit-progress-fill {
+    transition: none;
+  }
+
+  .room-card:hover {
+    transform: none;
+  }
+
+  .fog-layer-1,
+  .fog-layer-2,
+  .fog-layer-3,
+  .fog-clearing,
+  .ghost-float,
+  .ghost-clearing,
+  .window-just-lit,
+  .window-flicker,
+  .animate-spin {
+    animation: none;
+  }
+}

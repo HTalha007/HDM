@@ -61,3 +61,11 @@ haunted-debt-manor/
 - **In-browser editing**: "Edit code" tab uses in-memory content map, no GitHub write access
 - **Rate limits**: Best-effort in-memory per Vercel instance, documented honestly in README
 - **Sample data**: No README.md in sample, ensuring Entrance Hall appears; suggestedCode includes JSDoc, no TODO/FIXME/HACK, under 400 lines
+
+## Severity Calibration (Single Source of Truth: `src/services/detector.ts`)
+| Detector | Trigger | Severity Mapping | Ghosts |
+|---|---|---|---|
+| **D-1 (Long File)** | `> 400` lines | `<= 400`: `none` · `401–500`: `light` · `501–800`: `medium` · `801+`: `heavy` | 0 |
+| **D-2 (TODO/FIXME/HACK)** | Comments only (`//`, `/* */`, `#`, `<!-- -->`) | `0`: `none` · `1`: `light` · `2`: `medium` · `3+`: `heavy` | `min(3, hits)` |
+| **D-3 (Missing Docs)** | Missing root README or missing leading header on `.ts`/`.js`/`.py` (`/*`, `/**`, leading `//` in first 10 non-empty lines, or Python docstring) | `light` (never `heavy` on its own) | 0 |
+| **Room Overall** | All triggered issues in room | `max(detector severities)` | `min(3, D-2 hits)` |

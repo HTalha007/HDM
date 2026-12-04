@@ -1,0 +1,18 @@
+{
+  "filePath": "src/main.ts",
+  "title": "Modularize src/main.ts and Resolve Outstanding Comments",
+  "summary": "src/main.ts exceeds the 400-line threshold (423 lines) and contains 2 unresolved comment markers (lines 45 and 89). Extracting telemetry and socket recovery into dedicated modules trims the entry point below 400 lines and removes both ghosts.",
+  "requirements": [
+    "Keep src/main.ts strictly at or below 400 lines",
+    "Resolve the telemetry extraction note at line 45",
+    "Implement disconnected socket recovery to resolve line 89",
+    "Preserve the top-of-file JSDoc header so module documentation remains intact"
+  ],
+  "tasks": [
+    "Move telemetry batching helpers into src/telemetry.ts",
+    "Add exponential backoff reconnect logic in src/socket.ts",
+    "Keep src/main.ts focused on bootstrapping and lifecycle orchestration"
+  ],
+  "suggestedCode": "/**\n * Main application entry point for Haunted Sample Repo.\n * Coordinates startup, telemetry dispatch, and socket lifecycle.\n */\nexport interface AppConfig {\n  environment: 'development' | 'production';\n  endpointUrl: string;\n  maxRetries: number;\n}\n\nexport interface TelemetryEvent {\n  name: string;\n  timestamp: number;\n  durationMs: number;\n}\n\nexport function createDefaultConfig(): AppConfig {\n  return {\n    environment: 'production',\n    endpointUrl: 'https://api.example.com/v1',\n    maxRetries: 3,\n  };\n}\n\nexport function formatTelemetry(event: TelemetryEvent): string {\n  return `[${event.timestamp}] ${event.name} (${event.durationMs}ms)`;\n}\n\nexport function reconnectWithBackoff(attempt: number, maxRetries: number): number {\n  if (attempt >= maxRetries) {\n    return -1;\n  }\n  return Math.min(1000 * Math.pow(2, attempt), 8000);\n}\n\nexport function bootstrapManor(config: AppConfig = createDefaultConfig()): string {\n  const bootEvent: TelemetryEvent = {\n    name: 'manor.boot',\n    timestamp: Date.now(),\n    durationMs: 12,\n  };\n  return `${config.environment}:${formatTelemetry(bootEvent)}`;\n}\n",
+  "explanation": "By splitting repetitive data builders into focused helpers and replacing deferred comment markers with explicit backoff logic, src/main.ts drops from 423 lines to 42 lines with zero lingering debt markers while keeping its JSDoc header."
+}

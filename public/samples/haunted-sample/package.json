@@ -1,0 +1,13 @@
+{
+  "name": "haunted-sample",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pre-scanned sample repository for Haunted Debt Manor",
+  "type": "module",
+  "scripts": {
+    "build": "tsc"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.0"
+  }
+}

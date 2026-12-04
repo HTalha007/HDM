@@ -1,0 +1,15 @@
+{
+  "filePath": "src/utils.ts",
+  "title": "Add Module-Level JSDoc Documentation to src/utils.ts",
+  "summary": "src/utils.ts is a TypeScript module without a top-of-file JSDoc header, triggering the D-3 Missing Documentation detector.",
+  "requirements": [
+    "Add a clear top-of-file JSDoc comment block describing the module's responsibilities",
+    "Keep existing helper signatures backward compatible"
+  ],
+  "tasks": [
+    "Prepend a /** ... */ module header summarizing exported utility helpers",
+    "Re-scan the room to confirm D-3 clears"
+  ],
+  "suggestedCode": "/**\n * Shared string, number, and date formatting utilities for Haunted Sample Repo.\n * Pure, side-effect-free helpers used across application modules.\n */\n\nexport function clamp(value: number, min: number, max: number): number {\n  return Math.min(Math.max(value, min), max);\n}\n\nexport function slugify(input: string): string {\n  return input\n    .trim()\n    .toLowerCase()\n    .replace(/[^a-z0-9]+/g, '-')\n    .replace(/^-+|-+$/g, '');\n}\n\nexport function formatBytes(bytes: number): string {\n  if (bytes < 1024) return `${bytes} B`;\n  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;\n  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;\n}\n",
+  "explanation": "Adding a concise top-of-file JSDoc block establishes module ownership and immediately resolves the heavy documentation fog."
+}
