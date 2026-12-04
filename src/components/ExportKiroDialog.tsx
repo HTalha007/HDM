@@ -17,6 +17,13 @@ interface ExportKiroDialogProps {
 
 const POST_ACTION_STATUS =
   'Paste into Kiro chat, or keep it as a note for a new spec.';
+const COPY_FAILED_STATUS =
+  'Copy failed — the text is selected, press Ctrl+C (⌘C on Mac) to copy it.';
+
+interface StatusMessage {
+  tone: 'success' | 'warning';
+  text: string;
+}
 
 function getFocusableElements(container: HTMLElement): HTMLElement[] {
   const selector = [
@@ -46,7 +53,7 @@ export function ExportKiroDialog({
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const copyButtonRef = useRef<HTMLButtonElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
-  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [statusMessage, setStatusMessage] = useState<StatusMessage | null>(null);
 
   // Reset status message and move initial focus inside dialog when opened
   useEffect(() => {
@@ -101,20 +108,28 @@ export function ExportKiroDialog({
   if (!isOpen) return null;
 
   const handleCopy = async () => {
+    let copied = false;
     try {
       if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(exportText);
+        copied = true;
       } else if (textareaRef.current) {
         textareaRef.current.select();
-        document.execCommand('copy');
+        copied = document.execCommand('copy');
       }
-      setStatusMessage(POST_ACTION_STATUS);
     } catch {
-      if (textareaRef.current) {
-        textareaRef.current.select();
-      }
-      setStatusMessage(POST_ACTION_STATUS);
+      copied = false;
     }
+
+    if (copied) {
+      setStatusMessage({ tone: 'success', text: POST_ACTION_STATUS });
+      return;
+    }
+
+    // Never claim success when nothing was copied: select the text for a manual copy
+    textareaRef.current?.focus();
+    textareaRef.current?.select();
+    setStatusMessage({ tone: 'warning', text: COPY_FAILED_STATUS });
   };
 
   const handleDownload = () => {
@@ -126,8 +141,9 @@ export function ExportKiroDialog({
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-    setStatusMessage(POST_ACTION_STATUS);
+    // Revoke after the browser has started the download
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setStatusMessage({ tone: 'success', text: POST_ACTION_STATUS });
   };
 
   return (
@@ -142,10 +158,10 @@ export function ExportKiroDialog({
         aria-labelledby="export-kiro-title"
         aria-describedby="export-kiro-desc"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-2xl rounded-xl bg-surface-dark border border-border-subtle shadow-2xl flex flex-col max-h-[85vh] overflow-hidden"
+        className="w-full max-w-2xl rounded-[4px] bg-[#0f1118] border border-[#2a2e3a] flex flex-col max-h-[90vh] overflow-hidden"
       >
         {/* Header */}
-        <div className="px-5 py-4 border-b border-border-subtle flex items-start justify-between gap-3">
+        <div className="shrink-0 px-5 py-4 border-b border-[#2a2e3a] flex items-start justify-between gap-3">
           <div>
             <h2
               id="export-kiro-title"
@@ -167,8 +183,8 @@ export function ExportKiroDialog({
           </button>
         </div>
 
-        {/* Body */}
-        <div className="p-5 space-y-4 overflow-y-auto flex-1">
+        {/* Body: the textarea flexes to the space left by header + footer (scrolls internally) */}
+        <div className="flex-1 min-h-0 flex flex-col p-5 pb-3">
           <label htmlFor="export-kiro-textarea" className="sr-only">
             Exported Markdown for Kiro
           </label>
@@ -177,40 +193,45 @@ export function ExportKiroDialog({
             id="export-kiro-textarea"
             readOnly
             value={exportText}
-            rows={15}
             spellCheck={false}
-            className="w-full rounded-md bg-bg-deep border border-border-subtle p-3 font-mono text-xs leading-relaxed text-text-primary resize-y focus:border-accent-warm focus:outline-none"
+            className="w-full flex-1 min-h-[160px] h-[46vh] rounded-[3px] bg-[#05070c] border border-[#2a2e3a] p-3 font-mono text-xs leading-relaxed text-text-primary resize-none focus:border-accent-warm focus:outline-none"
           />
+        </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                ref={copyButtonRef}
-                variant="primary"
-                size="sm"
-                onClick={() => void handleCopy()}
-              >
-                Copy
-              </Button>
-              <Button variant="secondary" size="sm" onClick={handleDownload}>
-                Download .md
-              </Button>
-            </div>
-
-            <Button variant="ghost" size="sm" onClick={onClose}>
+        {/* Footer: always visible actions + live status */}
+        <div className="shrink-0 border-t border-[#2a2e3a] px-5 py-3 space-y-2.5">
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
+            <Button
+              ref={copyButtonRef}
+              variant="primary"
+              size="sm"
+              onClick={() => void handleCopy()}
+            >
+              Copy
+            </Button>
+            <Button variant="secondary" size="sm" onClick={handleDownload}>
+              Download .md
+            </Button>
+            <Button variant="ghost" size="sm" onClick={onClose} className="col-span-2 sm:ml-auto">
               Close
             </Button>
           </div>
 
-          {statusMessage && (
-            <div
-              role="status"
-              aria-live="polite"
-              className="rounded-lg bg-surface-light border border-accent-warm/50 px-3.5 py-2.5 text-xs text-text-primary"
-            >
-              {statusMessage}
-            </div>
-          )}
+          <div
+            role="status"
+            aria-live="polite"
+            className={`text-xs leading-relaxed ${
+              statusMessage
+                ? `rounded-[3px] border px-3 py-2 ${
+                    statusMessage.tone === 'success'
+                      ? 'border-[#D4A84B]/50 text-[#F2F0EA]'
+                      : 'border-[#C98A4B]/70 text-[#F5D6A8]'
+                  }`
+                : 'sr-only'
+            }`}
+          >
+            {statusMessage?.text ?? ''}
+          </div>
         </div>
       </div>
     </div>

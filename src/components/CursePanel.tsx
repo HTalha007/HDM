@@ -116,6 +116,8 @@ export function CursePanel({
   if (!room) return null;
 
   const isCellar = room.id === 'the-cellar';
+  // The header reflects the last scan; flag in-memory edits that have not been re-scanned yet
+  const hasUnscannedEdits = !room.isVirtual && editedContent !== (room.content ?? '');
 
   const handleCloseWithFocusRestore = () => {
     const activeRoomId = room.id;
@@ -148,13 +150,18 @@ export function CursePanel({
               {room.path}
             </p>
           )}
-          <div className="flex items-center gap-2 mt-2 text-xs">
+          <div className="flex flex-wrap items-center gap-2 mt-2 text-xs">
             <span className="rounded bg-surface-light px-2 py-0.5 text-text-primary capitalize">
               {formatSeverityLabel(room.severity)}
             </span>
             {!room.isVirtual && (
               <span className="text-text-muted font-mono">
-                {room.lineCount} lines
+                {room.lineCount} lines{hasUnscannedEdits ? ' (last scan)' : ''}
+              </span>
+            )}
+            {hasUnscannedEdits && (
+              <span className="rounded-[3px] border border-[#D4A84B]/55 px-1.5 py-0.5 text-[11px] font-medium text-[#F5CC6A]">
+                Edited · re-scan to update
               </span>
             )}
             {room.ghostCount > 0 && (

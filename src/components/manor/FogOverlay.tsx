@@ -1,9 +1,11 @@
 /**
- * Multi-layer drifting CSS fog clipped inside arched room cards.
- * - light: pale blue-grey
- * - medium: muted violet
- * - heavy: deep violet-green
- * Static under prefers-reduced-motion; fades out smoothly over 800ms when clearing.
+ * Low fog drifting across a window pane, clipped by the arched glass.
+ * 2-3 soft, horizontally elongated layers with very slow transforms (38-64s cycles).
+ * Severity controls density (layer count + opacity) and hue:
+ * - light:  thin, cool grey-blue
+ * - medium: denser, desaturated grey-lilac
+ * - heavy:  densest, faintly sickly grey-green
+ * Static under prefers-reduced-motion; lifts and fades (~650ms) when the room clears.
  */
 import type { Severity } from '../../types';
 
@@ -12,42 +14,45 @@ interface FogOverlayProps {
   isClearing?: boolean;
 }
 
-const FOG_LAYERS: Record<Exclude<Severity, 'none'>, string[]> = {
-  light: [
-    'radial-gradient(ellipse 85% 65% at 25% 30%, rgba(164, 186, 212, 0.28) 0%, rgba(138, 160, 188, 0.08) 58%, transparent 100%)',
-    'radial-gradient(ellipse 80% 70% at 78% 72%, rgba(190, 208, 228, 0.2) 0%, rgba(145, 168, 196, 0.06) 62%, transparent 100%)',
-  ],
-  medium: [
-    'radial-gradient(ellipse 88% 68% at 22% 28%, rgba(143, 116, 184, 0.42) 0%, rgba(108, 82, 152, 0.14) 60%, transparent 100%)',
-    'radial-gradient(ellipse 82% 72% at 80% 70%, rgba(118, 92, 168, 0.34) 0%, rgba(88, 64, 134, 0.12) 62%, transparent 100%)',
-    'linear-gradient(155deg, rgba(168, 144, 210, 0.18) 0%, rgba(92, 68, 136, 0.24) 100%)',
-  ],
-  heavy: [
-    'radial-gradient(ellipse 90% 70% at 24% 26%, rgba(86, 56, 138, 0.54) 0%, rgba(56, 38, 98, 0.2) 62%, transparent 100%)',
-    'radial-gradient(ellipse 86% 74% at 76% 76%, rgba(42, 122, 104, 0.46) 0%, rgba(28, 86, 76, 0.16) 64%, transparent 100%)',
-    'linear-gradient(160deg, rgba(72, 46, 118, 0.34) 0%, rgba(32, 92, 82, 0.36) 100%)',
-  ],
+interface FogSpec {
+  rgb: string;
+  alphas: readonly number[];
+}
+
+const FOG_SPECS: Record<Exclude<Severity, 'none'>, FogSpec> = {
+  light: { rgb: '172, 192, 220', alphas: [0.2, 0.13] },
+  medium: { rgb: '178, 160, 200', alphas: [0.42, 0.3, 0.2] },
+  heavy: { rgb: '138, 180, 156', alphas: [0.54, 0.42, 0.32] },
 };
+
+// Puff centers per layer (x%) so layers never line up into a uniform stain
+const PUFF_X: readonly (readonly [number, number, number])[] = [
+  [18, 50, 82],
+  [30, 62, 90],
+  [12, 44, 74],
+];
+
+function fogBand(rgb: string, alpha: number, layerIndex: number): string {
+  const [a, b, c] = PUFF_X[layerIndex % PUFF_X.length];
+  const puff = (x: number, w: number, h: number, strength: number) =>
+    `radial-gradient(ellipse ${w}% ${h}% at ${x}% 55%, rgba(${rgb}, ${(alpha * strength).toFixed(3)}) 0%, rgba(${rgb}, ${(alpha * strength * 0.45).toFixed(3)}) 45%, transparent 72%)`;
+  return [puff(a, 24, 46, 1), puff(b, 30, 50, 0.9), puff(c, 24, 44, 1)].join(', ');
+}
 
 export function FogOverlay({ severity, isClearing = false }: FogOverlayProps) {
   if (severity === 'none') return null;
 
-  const layers = FOG_LAYERS[severity];
+  const spec = FOG_SPECS[severity];
 
   return (
-    <div
-      aria-hidden="true"
-      className={`absolute inset-0 overflow-hidden rounded-[inherit] pointer-events-none ${
-        isClearing ? 'fog-clearing' : ''
-      }`}
-    >
-      {layers.map((background, index) => (
+    <span aria-hidden="true" className={`fog${isClearing ? ' fog--lifting' : ''}`}>
+      {spec.alphas.map((alpha, index) => (
         <span
           key={index}
-          className={`fog-layer fog-layer-${index + 1}`}
-          style={{ background }}
+          className={`fog__layer fog__layer--${index + 1}`}
+          style={{ background: fogBand(spec.rgb, alpha, index) }}
         />
       ))}
-    </div>
+    </span>
   );
 }

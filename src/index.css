@@ -1,3 +1,23 @@
+/*
+ * Haunted Debt Manor — visual layer ("Moonlit Manor" redesign)
+ *
+ * Deliberate departures from .kiro/steering/design.md (visual section), chosen for mood:
+ * - Backdrop is a blue-black night sky with a single moon, faint stars, a low hill and a
+ *   fog band — instead of a flat #0D0D0F canvas. Purple gradient washes are gone.
+ * - The manor is one building: a roofline (gable, chimney, two towers) over a stone
+ *   facade whose "bays" are the folder wings, separated by pilasters, standing on a lawn.
+ * - Rooms are arched windows. Haunted glass is cold and dark; clean glass is candlelit.
+ *   File name + status sit on a solid window-sill plate, so text contrast never depends
+ *   on fog density (WCAG AA independent of severity).
+ * - Fog is a low, desaturated band drifting across the glass (>= 38s cycles). Severity
+ *   controls density and hue: light = cool grey-blue, medium = grey-lilac, heavy = grey-green.
+ * - No idle ghost bobbing: the ghost lurks still inside the haunted window and its count
+ *   sits on the sill. Idle motion is limited to fog drift (30-42s) with a slow breath and a
+ *   very subtle flicker on heavy-fog rooms. Gold remains the single "lit / clean" signal.
+ * - Climax ("the spirit leaves"): on a genuine re-scan clear the ghost rises from the window
+ *   to the screen center, grows large, hovers and boos, then bolts to the moon and dissolves.
+ * - Motion animates transform/opacity only (filter used once, on the fleeing ghosts).
+ */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -16,14 +36,23 @@
 
   --accent-warm: #D4A84B;
   --accent-warm-hover: #E5BC5A;
-  --severity-light: #9DB2CC;
-  --severity-medium: #8F74B8;
-  --severity-heavy: #426E65;
   --ghost-white: #E8E8F0;
   --success-lit: #7CB87C;
 
   --focus-ring: #D4A84B;
   --hover-bg: #2A2A30;
+
+  /* Moonlit manor palette */
+  --night-0: #05070d;
+  --night-1: #0a0f1c;
+  --stone-wall: #10121a;
+  --stone-pilaster: #1b1e27;
+  --stone-edge: #2b2f3b;
+  --sill: #12141b;
+  --plaque-ink: #d8cfb6;
+
+  --ease-reveal: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-lift: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 *:focus-visible {
@@ -31,173 +60,954 @@
   outline-offset: 2px;
 }
 
-/* Arched gothic room card */
-.room-card {
-  border-radius: 52px 52px 10px 10px;
-  transition: transform 0.25s ease, border-color 0.35s ease, background-color 0.35s ease;
-}
-
-.room-card:hover {
-  transform: translateY(-2px);
-}
-
-.room-card:focus-visible {
-  outline: 2px solid var(--accent-warm);
-  outline-offset: 3px;
-}
-
-/* Multi-layer drifting fog (transform & opacity only) */
-.fog-layer {
-  position: absolute;
-  inset: -35%;
+/* ------------------------------------------------------------------ */
+/* Night sky backdrop (shared by landing + manor)                      */
+/* ------------------------------------------------------------------ */
+.night-sky {
+  position: fixed;
+  inset: 0;
+  z-index: -10;
+  overflow: hidden;
   pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    var(--night-0) 0%,
+    var(--night-1) 40%,
+    #0b0e17 72%,
+    #07080b 100%
+  );
+}
+
+.night-sky__halo {
+  position: absolute;
+  top: -150px;
+  right: calc(6% - 150px);
+  width: 460px;
+  height: 460px;
+  background: radial-gradient(
+    circle,
+    rgba(226, 218, 188, 0.16) 0%,
+    rgba(226, 218, 188, 0.06) 34%,
+    transparent 64%
+  );
+}
+
+/* Shared moon disc (sky on the landing page, behind the roof on the manor page) */
+.moon-disc {
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 34%, #fbf6e4 0%, #ebe1c2 52%, #cdbf98 100%);
+  box-shadow: 0 0 36px 4px rgba(240, 230, 196, 0.16);
+}
+
+.moon-disc::before,
+.moon-disc::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(150, 138, 108, 0.22);
+}
+
+.moon-disc::before {
+  width: 20%;
+  height: 17%;
+  top: 53%;
+  left: 25%;
+}
+
+.moon-disc::after {
+  width: 12.5%;
+  height: 12.5%;
+  top: 28%;
+  left: 59%;
+}
+
+.night-sky__moon {
+  position: absolute;
+  top: 44px;
+  right: 6%;
+  width: 64px;
+  height: 64px;
+}
+
+.roof-moon-halo {
+  position: absolute;
+  width: 260px;
+  height: 260px;
+  right: calc(9% - 106px);
+  top: -106px;
+  background: radial-gradient(circle, rgba(226, 218, 188, 0.15) 0%, rgba(226, 218, 188, 0.05) 36%, transparent 64%);
+  pointer-events: none;
+}
+
+.roof-moon {
+  position: absolute;
+  right: 9%;
+  top: 4px;
+  width: 48px;
+  height: 48px;
+}
+
+@media (max-width: 640px) {
+  .roof-moon {
+    width: 34px;
+    height: 34px;
+    top: 2px;
+  }
+  .roof-moon-halo {
+    width: 180px;
+    height: 180px;
+    right: calc(9% - 73px);
+    top: -71px;
+  }
+}
+
+.night-sky__star {
+  position: absolute;
+  border-radius: 50%;
+  background: #dfe6f5;
+}
+
+.night-sky__hill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 16vh;
+}
+
+.night-sky__silhouette {
+  position: absolute;
+  left: 50%;
+  bottom: 9.4vh;
+  width: min(520px, 88vw);
+  transform: translateX(-50%);
+}
+
+.night-sky__fog {
+  position: absolute;
+  left: -50%;
+  right: -50%;
   will-change: transform;
 }
 
-.fog-layer-1 {
-  animation: fog-drift-1 19s ease-in-out infinite alternate;
+.night-sky__fog--back {
+  bottom: 6vh;
+  height: 20vh;
+  background:
+    radial-gradient(ellipse 22% 50% at 18% 60%, rgba(172, 184, 204, 0.09) 0%, transparent 72%),
+    radial-gradient(ellipse 28% 55% at 52% 55%, rgba(172, 184, 204, 0.07) 0%, transparent 72%),
+    radial-gradient(ellipse 22% 48% at 84% 62%, rgba(172, 184, 204, 0.08) 0%, transparent 72%);
+  animation: sky-fog-drift 72s ease-in-out infinite alternate;
 }
 
-.fog-layer-2 {
-  animation: fog-drift-2 25s ease-in-out infinite alternate;
+.night-sky__fog--front {
+  bottom: -2vh;
+  height: 16vh;
+  background:
+    radial-gradient(ellipse 26% 52% at 30% 55%, rgba(172, 184, 204, 0.1) 0%, transparent 72%),
+    radial-gradient(ellipse 24% 50% at 70% 60%, rgba(172, 184, 204, 0.09) 0%, transparent 72%);
+  animation: sky-fog-drift 96s ease-in-out -34s infinite alternate-reverse;
 }
 
-.fog-layer-3 {
-  animation: fog-drift-3 31s ease-in-out infinite alternate;
-}
-
-@keyframes fog-drift-1 {
-  0% {
-    transform: translate3d(-10%, -4%, 0) scale(1);
+@keyframes sky-fog-drift {
+  from {
+    transform: translate3d(-6%, 0, 0);
   }
+  to {
+    transform: translate3d(6%, -2%, 0);
+  }
+}
+
+.night-sky__vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 85% 75% at 50% 40%, transparent 55%, rgba(0, 0, 0, 0.55) 100%);
+}
+
+@media (max-width: 640px) {
+  .night-sky__moon {
+    top: 14px;
+    right: 5%;
+    width: 30px;
+    height: 30px;
+  }
+  .night-sky__halo {
+    top: -140px;
+    right: calc(5% - 140px);
+    width: 310px;
+    height: 310px;
+  }
+}
+
+/* Landing title: engraved, warm, quiet */
+.title-engraved {
+  color: #eadfc2;
+  text-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.7),
+    0 0 28px rgba(212, 168, 75, 0.16);
+}
+
+/* Landing sample card: an old invitation, not a dashboard card */
+.invitation {
+  background: rgba(13, 15, 22, 0.86);
+  border: 1px solid rgba(212, 168, 75, 0.45);
+  outline: 1px solid rgba(212, 168, 75, 0.16);
+  outline-offset: -7px;
+  border-radius: 3px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Manor building: roof, facade bays, pilasters, lawn                   */
+/* ------------------------------------------------------------------ */
+.tower-top {
+  width: 56px;
+}
+
+/* One building: tower columns frame a single continuous stone wall */
+.manor-body {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+}
+
+.tower-column {
+  position: relative;
+  width: 56px;
+  flex-shrink: 0;
+  background: #12141c;
+  border-inline: 1px solid #262a35;
+}
+
+.manor-wall {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px; /* gaps hold the pilaster / string-course strips drawn by the bays */
+  overflow: hidden;
+  border-top: 4px solid var(--stone-edge); /* cornice */
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.018) 0 1px, transparent 1px 26px),
+    linear-gradient(180deg, #11131b 0%, #0e1017 100%);
+}
+
+.manor-bay {
+  position: relative;
+  padding: 16px 14px 26px;
+}
+
+/* Raised pilaster on the bay's left; hidden (clipped) for the first bay of each row */
+.manor-bay::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -4px;
+  width: 4px;
+  background: linear-gradient(90deg, #191c25 0%, #2c303c 50%, #191c25 100%);
+}
+
+/* String course above the bay; hidden (clipped) on the first row */
+.manor-bay::after {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: -4px;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(180deg, #2c303c 0%, #191c25 100%);
+}
+
+.wing-plaque {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  padding: 3px 10px;
+  border-top: 1px solid rgba(212, 168, 75, 0.35);
+  border-bottom: 1px solid rgba(212, 168, 75, 0.35);
+  color: var(--plaque-ink);
+}
+
+/* Ground: foundation plinth, entrance steps, a lawn melting into the night, drifting fog */
+.manor-ground {
+  position: relative;
+}
+
+.manor-plinth {
+  height: 10px;
+  margin-inline: -6px;
+  background: linear-gradient(180deg, #23262f 0%, #15171e 100%);
+  border-top: 1px solid #30343f;
+}
+
+.manor-steps {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.manor-steps > span {
+  display: block;
+  max-width: 100%;
+  height: 6px;
+  background: #191c24;
+  border-top: 1px solid #2a2e39;
+}
+
+.manor-lawn {
+  height: 90px;
+  margin-top: -1px;
+  background: linear-gradient(180deg, rgba(10, 12, 16, 0.95) 0%, rgba(8, 9, 12, 0.55) 55%, transparent 100%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 10%, #000 90%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 10%, #000 90%, transparent 100%);
+}
+
+.manor-ground__fog {
+  position: absolute;
+  inset: -22px 0 10px;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 12%, #000 88%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 12%, #000 88%, transparent 100%);
+}
+
+.manor-ground__fog-layer {
+  position: absolute;
+  left: -40%;
+  width: 180%;
+  will-change: transform;
+}
+
+.manor-ground__fog-layer--1 {
+  top: 0;
+  height: 70%;
+  background:
+    radial-gradient(ellipse 14% 50% at 15% 55%, rgba(176, 188, 208, 0.13) 0%, transparent 72%),
+    radial-gradient(ellipse 18% 55% at 45% 50%, rgba(176, 188, 208, 0.1) 0%, transparent 72%),
+    radial-gradient(ellipse 14% 48% at 78% 58%, rgba(176, 188, 208, 0.12) 0%, transparent 72%);
+  animation: fog-drift-a 34s ease-in-out -8s infinite alternate;
+}
+
+.manor-ground__fog-layer--2 {
+  bottom: 0;
+  height: 75%;
+  background:
+    radial-gradient(ellipse 16% 50% at 30% 50%, rgba(176, 188, 208, 0.11) 0%, transparent 72%),
+    radial-gradient(ellipse 14% 48% at 64% 56%, rgba(176, 188, 208, 0.1) 0%, transparent 72%),
+    radial-gradient(ellipse 16% 52% at 92% 52%, rgba(176, 188, 208, 0.1) 0%, transparent 72%);
+  animation: fog-drift-b 46s ease-in-out -21s infinite alternate;
+}
+
+/* ------------------------------------------------------------------ */
+/* Room = arched window                                                 */
+/* ------------------------------------------------------------------ */
+.room-window {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 172px;
+  margin-inline: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.room-window:focus-visible {
+  outline: 2px solid var(--accent-warm);
+  outline-offset: 5px;
+}
+
+.window-halo {
+  position: absolute;
+  left: -22%;
+  right: -22%;
+  top: -16%;
+  height: 112%;
+  opacity: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse 50% 50% at 50% 52%, rgba(246, 196, 92, 0.3) 0%, transparent 70%);
+}
+
+.room-window.is-lit .window-halo {
+  opacity: 0.55;
+}
+
+.window-frame {
+  position: relative;
+  z-index: 1;
+  height: 124px;
+  border-radius: 999px 999px 4px 4px;
+  background: linear-gradient(180deg, #2b2f3b 0%, #1c1f28 100%);
+}
+
+.room-window[data-severity='light'] .window-frame {
+  background: linear-gradient(180deg, #3b4659 0%, #232a36 100%);
+}
+
+.room-window[data-severity='medium'] .window-frame {
+  background: linear-gradient(180deg, #46415a 0%, #282535 100%);
+}
+
+.room-window[data-severity='heavy'] .window-frame {
+  background: linear-gradient(180deg, #30463f 0%, #1b2724 100%);
+}
+
+.frame-warm,
+.frame-sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.frame-warm {
+  opacity: 0;
+  background: linear-gradient(180deg, #e2b85c 0%, #a67a2c 100%);
+}
+
+.room-window.is-lit .frame-warm {
+  opacity: 1;
+}
+
+/* Hover brightens the frame itself (no second arch drawn around it) */
+.frame-sheen {
+  opacity: 0;
+  background: linear-gradient(180deg, rgba(255, 236, 196, 0.32) 0%, rgba(255, 236, 196, 0.08) 100%);
+  transition: opacity 220ms ease-out;
+}
+
+.room-window:hover .frame-sheen {
+  opacity: 1;
+}
+
+/* Selected: a gold edge ON the frame (inset), and a gold sill line */
+.room-window[aria-pressed='true'] .window-frame {
+  box-shadow: inset 0 0 0 2px #e5bc5a;
+}
+
+.room-window[aria-pressed='true'] .window-sill {
+  border-top-color: #e5bc5a;
+}
+
+.window-glass {
+  position: absolute;
+  inset: 5px;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 999px 999px 2px 2px;
+  background: linear-gradient(180deg, #0b0f17 0%, #111622 55%, #0d1118 100%);
+}
+
+/* Candlelight: a flame below plus warm light bouncing off the arched ceiling */
+.glass-candle {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background:
+    radial-gradient(ellipse 72% 46% at 50% 0%, rgba(255, 220, 160, 0.5) 0%, rgba(255, 200, 130, 0.16) 55%, transparent 80%),
+    radial-gradient(
+      ellipse 78% 68% at 50% 90%,
+      rgba(255, 216, 132, 0.95) 0%,
+      rgba(240, 166, 70, 0.85) 26%,
+      rgba(170, 94, 32, 0.72) 58%,
+      rgba(70, 38, 14, 0.94) 100%
+    );
+}
+
+.room-window.is-lit .glass-candle {
+  opacity: 1;
+}
+
+.glass-candle svg {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
+}
+
+.glass-reflection {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(118deg, transparent 30%, rgba(190, 210, 240, 0.07) 42%, transparent 52%);
+}
+
+.room-window.is-lit .glass-reflection {
+  opacity: 0;
+}
+
+/* The ghost lurks inside the room, half-hidden behind the fog */
+.glass-ghost {
+  position: absolute;
+  top: 16%;
+  left: 54%;
+  opacity: 0.62;
+  transform: rotate(4deg);
+}
+
+.glass-haunt-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 60% 40% at 50% 72%, rgba(96, 156, 132, 0.2) 0%, transparent 70%);
+  animation: heavy-flicker 7.5s ease-in-out infinite;
+}
+
+@keyframes heavy-flicker {
+  0%,
+  44%,
+  56%,
   100% {
-    transform: translate3d(10%, 5%, 0) scale(1.06);
-  }
-}
-
-@keyframes fog-drift-2 {
-  0% {
-    transform: translate3d(11%, 4%, 0) scale(1.04);
-  }
-  100% {
-    transform: translate3d(-11%, -5%, 0) scale(1);
-  }
-}
-
-@keyframes fog-drift-3 {
-  0% {
-    transform: translate3d(-6%, 8%, 0) scale(1.02);
-  }
-  100% {
-    transform: translate3d(8%, -6%, 0) scale(1.08);
-  }
-}
-
-/* Clearing sequence (triggered ONLY on real haunted -> clean re-scan transition) */
-.fog-clearing {
-  animation: fog-clear-out 800ms ease-out forwards;
-}
-
-@keyframes fog-clear-out {
-  0% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-
-/* Floating ghost badge & clearing banish */
-.ghost-float {
-  animation: ghost-bob 2.4s ease-in-out infinite;
-}
-
-@keyframes ghost-bob {
-  0%, 100% {
-    transform: translate3d(0, 0, 0);
+    opacity: 0.9;
   }
   50% {
-    transform: translate3d(0, -3px, 0);
+    opacity: 0.55;
   }
 }
 
-.ghost-clearing {
-  animation: ghost-banish 800ms ease-out forwards;
+.mullion-v,
+.mullion-h {
+  position: absolute;
+  background: #2c3240;
 }
 
-@keyframes ghost-banish {
-  0% {
-    transform: translate3d(0, 0, 0);
+.mullion-v {
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  transform: translateX(-50%);
+}
+
+.mullion-h {
+  left: 0;
+  right: 0;
+  top: 56%;
+  height: 2px;
+}
+
+.room-window.is-lit .mullion-v,
+.room-window.is-lit .mullion-h {
+  background: #4a3010;
+}
+
+.window-sill {
+  position: relative;
+  z-index: 2;
+  display: block;
+  margin: -1px -6px 0;
+  padding: 7px 9px 8px;
+  border-top: 3px solid var(--stone-edge);
+  border-radius: 0 0 4px 4px;
+  background: var(--sill);
+}
+
+.room-window.is-lit .window-sill {
+  border-top-color: #b9893a;
+}
+
+/* Fog drifting across the glass (2-3 soft layers, severity sets density + hue) */
+.fog {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Layers drift in opposite directions with a slow "breath" so the fog reads as moving air */
+.fog__layer {
+  position: absolute;
+  left: -60%;
+  width: 220%;
+  will-change: transform, opacity;
+}
+
+.fog__layer--1 {
+  bottom: -14%;
+  height: 62%;
+  animation:
+    fog-drift-a 30s ease-in-out -6s infinite alternate,
+    fog-breathe 9s ease-in-out -2s infinite alternate;
+}
+
+.fog__layer--2 {
+  bottom: 4%;
+  height: 58%;
+  animation:
+    fog-drift-b 36s ease-in-out -17s infinite alternate,
+    fog-breathe 11s ease-in-out -7s infinite alternate;
+}
+
+.fog__layer--3 {
+  bottom: 28%;
+  height: 62%;
+  animation:
+    fog-drift-a 42s ease-in-out -29s infinite alternate-reverse,
+    fog-breathe 13s ease-in-out -4s infinite alternate;
+}
+
+@keyframes fog-drift-a {
+  from {
+    transform: translate3d(-20%, 2%, 0);
+  }
+  to {
+    transform: translate3d(18%, -4%, 0);
+  }
+}
+
+@keyframes fog-drift-b {
+  from {
+    transform: translate3d(19%, -3%, 0);
+  }
+  to {
+    transform: translate3d(-21%, 2%, 0);
+  }
+}
+
+@keyframes fog-breathe {
+  from {
     opacity: 1;
   }
+  to {
+    opacity: 0.72;
+  }
+}
+
+/* Ghost count on the sill (readable, never squeezed against the arch) */
+.ghost-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+  padding: 1px 5px 1px 3px;
+  border: 1px solid rgba(212, 168, 75, 0.55);
+  border-radius: 3px;
+  background: #0b0d13;
+  color: #f5cc6a;
+  font: 600 10px/1.3 'JetBrains Mono', 'Fira Code', monospace;
+}
+
+/* ------------------------------------------------------------------ */
+/* Clearing sequence (~1.2s) — ONLY on a genuine haunted -> clean re-scan */
+/* ------------------------------------------------------------------ */
+.fog.fog--lifting {
+  animation: fog-lift 650ms var(--ease-lift) forwards;
+}
+
+@keyframes fog-lift {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, -16%, 0);
+  }
+}
+
+/*
+ * "The spirit leaves" (portal overlay, ~2.4s), only on a genuine re-scan clear:
+ *   0-36%  the ghost seeps out of the window and rises to the screen center, growing to
+ *          full size (clamp(120px, 24vmin, 230px) tall) while the screen edges dim
+ *   36-60% it hovers for a beat and "boos" (stretch, eyes + mouth widen)
+ *   60-100% it bolts to the moon (or off the top-right), shrinking and dissolving,
+ *          a faint two-copy trail behind it; the moon flares as it arrives
+ * The SVG is rendered at full size and only scaled DOWN, so it stays crisp at its peak.
+ */
+.ghost-escape-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.escape-spotlight {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(
+    circle at var(--fx) var(--fy),
+    transparent 0,
+    transparent 16vmin,
+    rgba(2, 3, 8, 0.5) 62vmin,
+    rgba(2, 3, 8, 0.62) 100%
+  );
+  animation: spotlight-dim 2400ms ease-in-out both;
+}
+
+@keyframes spotlight-dim {
+  0% {
+    opacity: 0;
+  }
+  30%,
+  62% {
+    opacity: 1;
+  }
+  86%,
   100% {
-    transform: translate3d(0, -24px, 0);
     opacity: 0;
   }
 }
 
-/* Inline SVG window animations (transform & opacity only) */
-.window-just-lit {
-  animation: window-warm-pulse 800ms ease-out 1;
+.escape-trail {
+  position: absolute;
+  inset: 0;
 }
 
-@keyframes window-warm-pulse {
+.escape-trail--near {
+  opacity: 0.34;
+}
+
+.escape-trail--far {
+  opacity: 0.16;
+}
+
+.escaping-ghost {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+  animation: ghost-journey 2400ms linear both;
+  will-change: transform, opacity, filter;
+}
+
+.escaping-ghost svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 0 22px rgba(214, 226, 255, 0.38));
+}
+
+@keyframes ghost-journey {
   0% {
-    transform: scale(0.94);
-    opacity: 0.65;
+    opacity: 0;
+    transform: translate(var(--sx), var(--sy)) translate(-50%, -50%) scale(var(--s0)) rotate(0deg);
+    filter: blur(0);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   }
-  45% {
-    transform: scale(1.1);
+  7% {
     opacity: 1;
   }
-  100% {
-    transform: scale(1);
-    opacity: 1;
-  }
-}
-
-.window-flicker {
-  animation: window-heavy-flicker 5.5s ease-in-out infinite;
-}
-
-@keyframes window-heavy-flicker {
-  0%, 42%, 46%, 78%, 82%, 100% {
-    opacity: 1;
+  36% {
+    transform: translate(var(--cx), var(--cy)) translate(-50%, -50%) scale(1) rotate(-5deg);
+    animation-timing-function: ease-in-out;
   }
   44% {
-    opacity: 0.72;
+    transform: translate(calc(var(--cx) - 12px), calc(var(--cy) - 8px)) translate(-50%, -50%)
+      scale(1.02, 1) rotate(3deg);
+    animation-timing-function: ease-in-out;
   }
-  80% {
+  52% {
+    transform: translate(calc(var(--cx) + 8px), calc(var(--cy) - 4px)) translate(-50%, -50%)
+      scale(1.08, 0.97) rotate(-2deg);
+    animation-timing-function: ease-in-out;
+  }
+  60% {
+    opacity: 1;
+    transform: translate(var(--cx), calc(var(--cy) + 6px)) translate(-50%, -50%)
+      scale(0.96, 1.04) rotate(0deg);
+    filter: blur(0);
+    animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.35);
+  }
+  86% {
     opacity: 0.8;
+    transform: translate(calc(var(--cx) + (var(--tx) - var(--cx)) * 0.82), calc(var(--cy) + (var(--ty) - var(--cy)) * 0.82))
+      translate(-50%, -50%) scale(0.3, 0.38) rotate(12deg);
+    filter: blur(1.5px);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--tx), var(--ty)) translate(-50%, -50%) scale(0.06, 0.09) rotate(16deg);
+    filter: blur(6px);
   }
 }
 
-/* Animated lit rooms progress bar (transform only) */
+/* "Boo": eyes and mouth widen during the hover beat */
+.escaping-ghost .ghost-eye,
+.escaping-ghost .ghost-mouth {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ghost-boo 2400ms ease-in-out both;
+}
+
+@keyframes ghost-boo {
+  0%,
+  42% {
+    transform: scale(1);
+  }
+  50%,
+  56% {
+    transform: scale(1.4, 1.55);
+  }
+  64%,
+  100% {
+    transform: scale(1);
+  }
+}
+
+.escape-flare {
+  position: absolute;
+  width: 180px;
+  height: 180px;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.6);
+  background: radial-gradient(circle, rgba(255, 246, 214, 0.75) 0%, rgba(240, 228, 190, 0.28) 32%, transparent 66%);
+  animation: moon-flare 2600ms ease-out both;
+}
+
+@keyframes moon-flare {
+  0%,
+  84% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.6);
+  }
+  91% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.35);
+  }
+}
+
+.room-window.is-clearing .glass-candle,
+.room-window.is-clearing .frame-warm {
+  animation: warm-up 800ms var(--ease-reveal) 950ms both;
+}
+
+@keyframes warm-up {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.room-window.is-clearing .glass-reflection {
+  animation: fade-away 500ms ease-out 300ms backwards;
+}
+
+@keyframes fade-away {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.room-window.is-clearing .window-halo {
+  animation: glow-once 900ms ease-out 1000ms both;
+}
+
+@keyframes glow-once {
+  0% {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+}
+
+/* "N / total rooms lit" counter: old number lifts out, new one settles in */
+.count-roll {
+  display: inline-grid;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+
+.count-roll > span {
+  grid-area: 1 / 1;
+}
+
+.count-out {
+  animation: count-out 320ms var(--ease-lift) 1950ms both;
+}
+
+.count-in {
+  animation: count-in 420ms var(--ease-reveal) 2000ms both;
+}
+
+@keyframes count-out {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, -80%, 0);
+  }
+}
+
+@keyframes count-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 80%, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Lit rooms progress bar (transform only), synced with the clearing climax */
 .lit-progress-fill {
   transform-origin: left center;
-  transition: transform 650ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 700ms var(--ease-reveal) 1900ms;
 }
 
-/* Reduced motion: keep static fog visible with zero drift/flicker/pulse */
-@media (prefers-reduced-motion: reduce) {
-  .room-card,
-  .lit-progress-fill {
-    transition: none;
-  }
+/* Staggered initial reveal (50ms steps, capped so the whole reveal stays < 1s) */
+.reveal {
+  animation: reveal 440ms var(--ease-reveal) both;
+  animation-delay: calc(var(--reveal-i, 0) * 50ms);
+}
 
-  .room-card:hover {
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
     transform: none;
   }
+}
 
-  .fog-layer-1,
-  .fog-layer-2,
-  .fog-layer-3,
-  .fog-clearing,
-  .ghost-float,
-  .ghost-clearing,
-  .window-just-lit,
-  .window-flicker,
+/* ------------------------------------------------------------------ */
+/* Reduced motion: no drift, no flicker, no stagger; clearing is instant */
+/* ------------------------------------------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  .night-sky__fog,
+  .manor-ground__fog-layer,
+  .fog__layer,
+  .glass-haunt-glow,
+  .reveal,
+  .room-window.is-clearing *,
+  .count-in,
+  .count-out,
   .animate-spin {
-    animation: none;
+    animation: none !important;
+  }
+
+  .fog.fog--lifting,
+  .ghost-escape-layer,
+  .count-out {
+    display: none;
+  }
+
+  .lit-progress-fill,
+  .frame-sheen {
+    transition: none;
   }
 }

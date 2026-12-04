@@ -6,7 +6,9 @@ import { CursePanel } from './components/CursePanel';
 import { ExportKiroDialog } from './components/ExportKiroDialog';
 import { LandingView } from './components/LandingView';
 import { MansionView } from './components/manor/MansionView';
+import { NightSky } from './components/manor/NightSky';
 import { Button } from './components/ui/Button';
+import { SoundToggle } from './components/ui/SoundToggle';
 import { Toast, type ToastMessage } from './components/ui/Toast';
 import { useAI } from './hooks/useAI';
 import { useManor } from './hooks/useManor';
@@ -206,7 +208,8 @@ export default function App() {
   );
 
   return (
-    <div className="min-h-screen bg-bg-deep text-text-primary flex flex-col">
+    <div className="relative isolate min-h-screen text-text-primary flex flex-col">
+      <NightSky showMoon={false} />
       <a
         href="#manor-main"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded focus:bg-accent-warm focus:px-4 focus:py-2 focus:text-text-on-accent"
@@ -214,7 +217,7 @@ export default function App() {
         Skip to mansion view
       </a>
 
-      <header className="border-b border-border-subtle bg-surface-dark/90 backdrop-blur px-4 sm:px-6 py-3">
+      <header className="border-b border-[#1d2029] bg-[#07090f]/85 backdrop-blur px-4 sm:px-6 py-3">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <h1 className="font-display text-xl font-bold text-accent-warm truncate">
@@ -223,17 +226,18 @@ export default function App() {
             <span className="hidden sm:inline text-text-muted" aria-hidden="true">
               /
             </span>
-            <span className="font-mono text-xs sm:text-sm text-text-secondary truncate">
+            <span className="hidden sm:inline font-mono text-xs sm:text-sm text-text-secondary truncate">
               {manor.repoName}
             </span>
             {manor.source === 'sample' && (
-              <span className="rounded bg-surface-light border border-border-subtle px-2 py-0.5 text-xs font-mono text-text-secondary">
+              <span className="hidden sm:inline rounded-[3px] border border-[#D4A84B]/40 px-2 py-0.5 text-xs font-mono text-[#D8CFB6]">
                 Pre-scanned Sample
               </span>
             )}
           </div>
 
           <div className="flex items-center gap-2">
+            <SoundToggle />
             <Button
               ref={exportButtonRef}
               variant="primary"
@@ -262,7 +266,7 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="bg-surface-light border-b border-severity-medium/50 px-4 py-2 text-center text-xs text-text-primary"
+          className="bg-[#0b0e16]/90 border-b border-[#D4A84B]/30 px-4 py-2 text-center text-xs text-text-primary"
         >
           Showing the first <strong>{MAX_FILES_TO_FETCH}</strong> of{' '}
           <strong>{manor.totalQualifyingFiles}</strong> qualifying code files to respect GitHub&apos;s unauthenticated rate limit.
