@@ -4,7 +4,7 @@
 
 export type Severity = 'none' | 'light' | 'medium' | 'heavy';
 
-export type DetectorType = 'D-1' | 'D-2' | 'D-3';
+export type DetectorType = 'D-1' | 'D-2' | 'D-3' | 'D-4';
 
 export type CommentTag = 'TODO' | 'FIXME' | 'HACK';
 
@@ -26,7 +26,8 @@ export interface RoomData {
   id: string; // e.g., "src/utils.ts" or "entrance-hall"
   path: string; // Full file path or virtual path
   name: string; // Display name (file name only)
-  isVirtual?: boolean; // true for Entrance Hall
+  isVirtual?: boolean; // true for Entrance Hall and The Cellar
+  neutralNote?: string; // Neutral note when repo tree is too large to evaluate D-4
   lineCount: number;
   content?: string; // In-memory editable content for US-6
   issues: CurseIssue[];
@@ -94,6 +95,7 @@ export interface GitHubTreeNode {
 export interface GitHubCacheEntry {
   key: string;
   tree: GitHubTreeNode[];
+  treeTruncated?: boolean;
   files: Record<string, string>;
   truncated: boolean;
   totalQualifyingFiles: number;
@@ -103,6 +105,7 @@ export interface GitHubCacheEntry {
 export interface GitHubScanResult {
   repoRef: GitHubRepoRef;
   tree: GitHubTreeNode[];
+  treeTruncated?: boolean;
   files: Record<string, string>;
   truncated: boolean;
   totalQualifyingFiles: number;

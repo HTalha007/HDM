@@ -129,13 +129,18 @@ export function writeCachedRepo(
   }
 }
 
+export interface RepoTreeResponse {
+  tree: GitHubTreeNode[];
+  treeTruncated: boolean;
+}
+
 /**
  * Makes ONE recursive GitHub Git Trees API call using HEAD.
  */
 export async function fetchRepoTree(
   owner: string,
   repo: string
-): Promise<GitHubTreeNode[]> {
+): Promise<RepoTreeResponse> {
   const url = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/trees/HEAD?recursive=1`;
 
   let response: Response;
@@ -174,7 +179,7 @@ export async function fetchRepoTree(
     );
   }
 
-  const data = (await response.json()) as { tree?: GitHubTreeNode[] };
+  const data = (await response.json()) as { tree?: GitHubTreeNode[]; truncated?: boolean };
   if (!Array.isArray(data.tree)) {
     throw new GitHubServiceError(
       'network-error',
@@ -182,7 +187,10 @@ export async function fetchRepoTree(
     );
   }
 
-  return data.tree;
+  return {
+    tree: data.tree,
+    treeTruncated: Boolean(data.truncated),
+  };
 }
 
 /**
@@ -224,8 +232,11 @@ export async function scanGitHubRepo(
   const cached = readCachedRepo(owner, repo);
 
   let tree: GitHubTreeNode[];
+  let treeTruncated = false;
   try {
-    tree = await fetchRepoTree(owner, repo);
+    const treeResult = await fetchRepoTree(owner, repo);
+    tree = treeResult.tree;
+    treeTruncated = treeResult.treeTruncated;
   } catch (error) {
     if (
       error instanceof GitHubServiceError &&
@@ -235,6 +246,7 @@ export async function scanGitHubRepo(
       return {
         repoRef,
         tree: cached.tree,
+        treeTruncated: cached.treeTruncated,
         files: cached.files,
         truncated: cached.truncated,
         totalQualifyingFiles: cached.totalQualifyingFiles,
@@ -276,6 +288,7 @@ export async function scanGitHubRepo(
 
   writeCachedRepo(owner, repo, {
     tree,
+    treeTruncated,
     files,
     truncated,
     totalQualifyingFiles,
@@ -284,6 +297,7 @@ export async function scanGitHubRepo(
   return {
     repoRef,
     tree,
+    treeTruncated,
     files,
     truncated,
     totalQualifyingFiles,

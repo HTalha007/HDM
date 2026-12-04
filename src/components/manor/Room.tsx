@@ -195,20 +195,24 @@ export function Room({ room, isSelected, onSelect, onHover }: RoomProps) {
     onSelect(room.id);
   };
 
+  const tooltipText = room.path || room.name;
+
   const handleMouseMove = (e: MouseEvent<HTMLButtonElement>) => {
-    onHover(room.path, e.clientX, e.clientY);
+    onHover(tooltipText, e.clientX, e.clientY);
   };
 
   const handleFocus = (e: FocusEvent<HTMLButtonElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
-    onHover(room.path, rect.left + rect.width / 2, rect.top);
+    onHover(tooltipText, rect.left + rect.width / 2, rect.top);
   };
 
-  const statusText = isLit
-    ? 'Clean · Lit'
-    : room.isVirtual
-      ? 'No README'
-      : `${room.issues.length} ${room.issues.length === 1 ? 'curse' : 'curses'}`;
+  const statusText = room.neutralNote
+    ? 'Tree too large'
+    : isLit
+      ? 'Clean · Lit'
+      : room.id === 'entrance-hall'
+        ? 'No README'
+        : `${room.issues.length} ${room.issues.length === 1 ? 'curse' : 'curses'}`;
 
   const borderClasses = isSelected
     ? 'border-accent-warm ring-2 ring-accent-warm/70'

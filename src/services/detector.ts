@@ -5,6 +5,7 @@ import type {
   CommentMatch,
   CommentTag,
   CurseIssue,
+  DetectorType,
   GitHubTreeNode,
   RoomData,
   Severity,
@@ -66,7 +67,7 @@ export function getD2Severity(hitCount: number): Severity {
  * Resolves a single detector's severity from the unified severity mapping.
  */
 export function resolveDetectorSeverity(
-  detector: 'D-1' | 'D-2' | 'D-3',
+  detector: DetectorType,
   context: { lineCount: number; d2Hits: number }
 ): Severity {
   switch (detector) {
@@ -76,6 +77,8 @@ export function resolveDetectorSeverity(
       return getD2Severity(context.d2Hits);
     case 'D-3':
       return D3_SEVERITY;
+    case 'D-4':
+      return 'light';
   }
 }
 

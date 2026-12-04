@@ -29,7 +29,9 @@ haunted-debt-manor/
 │   ├── services/
 │   │   ├── github.ts                # GitHub API client (1 tree call + raw.githubusercontent.com)
 │   │   ├── detector.ts              # TypeScript detectors (D-1, D-2, D-3, zero AI)
-│   │   ├── ai-client.ts             # Serverless function interface
+│   │   ├── foundation.ts            # D-4 repo-level foundation detector ("The Cellar", zero AI)
+│   │   ├── kiro-export.ts           # Deterministic "Export to Kiro" Markdown builder
+│   │   ├── ai-client.ts             # Serverless function interface + Offline Oracle template
 │   │   └── sample-loader.ts         # Loads pre-scanned samples
 │   ├── types/
 │   │   └── index.ts                 # Shared TypeScript types (Severity, RoomData, etc.)
@@ -62,10 +64,11 @@ haunted-debt-manor/
 - **Rate limits**: Best-effort in-memory per Vercel instance, documented honestly in README
 - **Sample data**: No README.md in sample, ensuring Entrance Hall appears; suggestedCode includes JSDoc, no TODO/FIXME/HACK, under 400 lines
 
-## Severity Calibration (Single Source of Truth: `src/services/detector.ts`)
+## Severity Calibration (Single Source of Truth: `src/services/detector.ts` & `src/services/foundation.ts`)
 | Detector | Trigger | Severity Mapping | Ghosts |
 |---|---|---|---|
 | **D-1 (Long File)** | `> 400` lines | `<= 400`: `none` · `401–500`: `light` · `501–800`: `medium` · `801+`: `heavy` | 0 |
 | **D-2 (TODO/FIXME/HACK)** | Comments only (`//`, `/* */`, `#`, `<!-- -->`) | `0`: `none` · `1`: `light` · `2`: `medium` · `3+`: `heavy` | `min(3, hits)` |
 | **D-3 (Missing Docs)** | Missing root README or missing leading header on `.ts`/`.js`/`.py` (`/*`, `/**`, leading `//` in first 10 non-empty lines, or Python docstring) | `light` (never `heavy` on its own) | 0 |
+| **D-4 (Foundation / The Cellar)** | Tree-only heuristics (ignoring `node_modules`, `dist`, `build`, `vendor`, `.git`, etc.; skipped with neutral note if tree truncated): missing root `LICENSE`/`LICENSE.md`/`LICENSE.txt`/`COPYING`; no test dirs (`test`/`tests`/`__tests__`/`spec`) or test files (`*.test.*`, `*.spec.*`, `*_test.py`, `test_*.py`); no `.github/workflows/*.yml`/`.yaml`; very short fetched README (`< 10` non-empty lines) | `light` per finding (`none` when all pass) | 0 |
 | **Room Overall** | All triggered issues in room | `max(detector severities)` | `min(3, D-2 hits)` |

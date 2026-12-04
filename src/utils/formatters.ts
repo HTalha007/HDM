@@ -33,11 +33,12 @@ export function formatSeverityLabel(severity: Severity): string {
 }
 
 export function formatRoomAriaLabel(room: RoomData): string {
+  const label = room.path || room.name;
   const issueWord = room.issues.length === 1 ? 'issue' : 'issues';
   const severityText = room.severity === 'none' ? 'clean, lit' : `${room.severity} severity`;
   const ghostText =
     room.ghostCount > 0
       ? `, ${room.ghostCount} ${room.ghostCount === 1 ? 'ghost' : 'ghosts'}`
       : '';
-  return `${room.path}: ${room.issues.length} ${issueWord}, ${severityText}${ghostText}`;
+  return `${label}: ${room.issues.length} ${issueWord}, ${severityText}${ghostText}`;
 }

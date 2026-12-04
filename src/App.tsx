@@ -1,8 +1,9 @@
 /**
  * Root Haunted Debt Manor application wiring LandingView -> MansionView -> CursePanel.
  */
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { CursePanel } from './components/CursePanel';
+import { ExportKiroDialog } from './components/ExportKiroDialog';
 import { LandingView } from './components/LandingView';
 import { MansionView } from './components/manor/MansionView';
 import { Button } from './components/ui/Button';
@@ -10,6 +11,10 @@ import { Toast, type ToastMessage } from './components/ui/Toast';
 import { useAI } from './hooks/useAI';
 import { useManor } from './hooks/useManor';
 import { buildDeterministicD3HeaderFix } from './services/ai-client';
+import {
+  buildKiroExport,
+  DEFAULT_KIRO_EXPORT_CONFIG,
+} from './services/kiro-export';
 import { loadAIFix } from './services/sample-loader';
 import { MAX_FILES_TO_FETCH } from './utils/constants';
 
@@ -43,6 +48,15 @@ export default function App() {
   } = useAI();
 
   const [toast, setToast] = useState<ToastMessage | null>(null);
+  const [isExportOpen, setIsExportOpen] = useState(false);
+  const exportButtonRef = useRef<HTMLButtonElement | null>(null);
+
+  const handleCloseExport = useCallback(() => {
+    setIsExportOpen(false);
+    requestAnimationFrame(() => {
+      exportButtonRef.current?.focus();
+    });
+  }, []);
 
   const showToast = useCallback(
     (variant: ToastMessage['variant'], message: string) => {
@@ -150,6 +164,21 @@ export default function App() {
     }
   }, [selectedRoom, reScanRoom, showToast]);
 
+  const allManorRooms = useMemo(
+    () => (manor ? manor.wings.flatMap((wing) => wing.rooms) : []),
+    [manor]
+  );
+
+  const hasHauntedRooms = useMemo(
+    () => allManorRooms.some((room) => room.severity !== 'none' && room.issues.length > 0),
+    [allManorRooms]
+  );
+
+  const kiroExportText = useMemo(() => {
+    if (!manor || !isExportOpen) return '';
+    return buildKiroExport(manor.repoName, allManorRooms, DEFAULT_KIRO_EXPORT_CONFIG);
+  }, [manor, isExportOpen, allManorRooms]);
+
   if (!manor) {
     return (
       <>
@@ -204,16 +233,28 @@ export default function App() {
             )}
           </div>
 
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => {
-              resetManor();
-              resetAI();
-            }}
-          >
-            Change Repository
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              ref={exportButtonRef}
+              variant="primary"
+              size="sm"
+              disabled={!hasHauntedRooms}
+              onClick={() => setIsExportOpen(true)}
+            >
+              Export to Kiro
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                setIsExportOpen(false);
+                resetManor();
+                resetAI();
+              }}
+            >
+              Change Repository
+            </Button>
+          </div>
         </div>
       </header>
 
@@ -261,6 +302,13 @@ export default function App() {
           onReScanRoom={handleReScanRoom}
         />
       </main>
+
+      <ExportKiroDialog
+        isOpen={isExportOpen}
+        repoName={manor.repoName}
+        exportText={kiroExportText}
+        onClose={handleCloseExport}
+      />
 
       <Toast toast={toast} onDismiss={() => setToast(null)} />
     </div>

@@ -99,6 +99,8 @@ export function CursePanel({
 
   if (!room) return null;
 
+  const isCellar = room.id === 'the-cellar';
+
   const handleCloseWithFocusRestore = () => {
     const activeRoomId = room.id;
     onClose();
@@ -124,9 +126,11 @@ export function CursePanel({
           >
             {room.name}
           </h2>
-          <p className="font-mono text-xs text-text-secondary truncate mt-0.5">
-            {room.path}
-          </p>
+          {room.path && (
+            <p className="font-mono text-xs text-text-secondary truncate mt-0.5">
+              {room.path}
+            </p>
+          )}
           <div className="flex items-center gap-2 mt-2 text-xs">
             <span className="rounded bg-surface-light px-2 py-0.5 text-text-primary capitalize">
               {formatSeverityLabel(room.severity)}
@@ -155,40 +159,42 @@ export function CursePanel({
         </button>
       </div>
 
-      {/* Tabs: Details | Oracle | Edit code */}
-      <div
-        role="tablist"
-        aria-label="Room inspection tabs"
-        className="flex border-b border-border-subtle bg-bg-manor/50"
-      >
-        {(
-          [
-            { id: 'details', label: 'Details' },
-            { id: 'oracle', label: 'Oracle' },
-            { id: 'edit', label: 'Edit code' },
-          ] as const
-        ).map((tab) => {
-          const isActive = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              id={`tab-${tab.id}`}
-              aria-selected={isActive}
-              aria-controls={`tabpanel-${tab.id}`}
-              onClick={() => setActiveTab(tab.id)}
-              className={`flex-1 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${
-                isActive
-                  ? 'border-accent-warm text-accent-warm bg-surface-dark'
-                  : 'border-transparent text-text-secondary hover:text-text-primary hover:bg-hover-bg'
-              }`}
-            >
-              {tab.label}
-            </button>
-          );
-        })}
-      </div>
+      {/* Tabs: hide Oracle and Edit code for The Cellar (no editable code / no fake clear) */}
+      {!isCellar && (
+        <div
+          role="tablist"
+          aria-label="Room inspection tabs"
+          className="flex border-b border-border-subtle bg-bg-manor/50"
+        >
+          {(
+            [
+              { id: 'details', label: 'Details' },
+              { id: 'oracle', label: 'Oracle' },
+              { id: 'edit', label: 'Edit code' },
+            ] as const
+          ).map((tab) => {
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                id={`tab-${tab.id}`}
+                aria-selected={isActive}
+                aria-controls={`tabpanel-${tab.id}`}
+                onClick={() => setActiveTab(tab.id)}
+                className={`flex-1 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${
+                  isActive
+                    ? 'border-accent-warm text-accent-warm bg-surface-dark'
+                    : 'border-transparent text-text-secondary hover:text-text-primary hover:bg-hover-bg'
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* Tab Content */}
       <div className="p-5 overflow-y-auto flex-1 space-y-4">
@@ -200,13 +206,29 @@ export function CursePanel({
             aria-labelledby="tab-details"
             className="space-y-4"
           >
-            {room.issues.length === 0 ? (
+            {room.neutralNote ? (
+              <div
+                role="status"
+                className="rounded-lg bg-surface-light border border-border-subtle p-4 space-y-1"
+              >
+                <p className="text-sm font-semibold text-text-primary">
+                  Foundation checks skipped
+                </p>
+                <p className="text-xs text-text-secondary leading-relaxed">
+                  {room.neutralNote}
+                </p>
+              </div>
+            ) : room.issues.length === 0 ? (
               <div className="rounded-lg bg-surface-light border border-accent-warm/40 p-4 space-y-1">
                 <p className="text-sm font-semibold text-accent-warm">
-                  This room is lit and free of curses!
+                  {isCellar
+                    ? 'The Cellar is lit — foundation checks passed!'
+                    : 'This room is lit and free of curses!'}
                 </p>
                 <p className="text-xs text-text-secondary">
-                  Zero issues detected across D-1 (line count), D-2 (TODO/FIXME/HACK comments), and D-3 (documentation).
+                  {isCellar
+                    ? 'License, test suite, and CI workflow files were all detected in the repository tree.'
+                    : 'Zero issues detected across D-1 (line count), D-2 (TODO/FIXME/HACK comments), and D-3 (documentation).'}
                 </p>
               </div>
             ) : (
@@ -260,8 +282,15 @@ export function CursePanel({
             )}
 
             {room.isVirtual && (
-              <p className="text-xs text-text-muted leading-relaxed">
-                The Entrance Hall is a virtual room representing missing root repository documentation. Add a <code className="font-mono text-text-primary">README.md</code> at the repository root to clear this curse.
+              <p className="text-xs text-text-secondary leading-relaxed">
+                {isCellar ? (
+                  'Foundation issues are fixed in the repository (add a license, tests, CI). Re-scan the repository to refresh.'
+                ) : (
+                  <>
+                    The Entrance Hall is a virtual room representing missing root repository documentation. Add a{' '}
+                    <code className="font-mono text-text-primary">README.md</code> at the repository root to clear this curse.
+                  </>
+                )}
               </p>
             )}
           </div>

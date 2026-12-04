@@ -11,6 +11,7 @@ import {
   hasRootReadme,
   scanFileContent,
 } from '../services/detector';
+import { createCellarRoom } from '../services/foundation';
 import { GitHubServiceError, scanGitHubRepo } from '../services/github';
 import {
   loadAllSampleRooms,
@@ -56,7 +57,8 @@ export function useManor() {
       const entranceHall = manifest.hasEntranceHall
         ? createEntranceHallRoom()
         : null;
-      const wings = assignWings(rooms, entranceHall);
+      const cellar = createCellarRoom(rooms.map((room) => room.path));
+      const wings = assignWings(rooms, entranceHall, cellar);
 
       const contentMap: Record<string, string> = {};
       for (const room of rooms) {
@@ -99,7 +101,17 @@ export function useManor() {
       );
       const hasReadme = hasRootReadme(result.tree);
       const entranceHall = hasReadme ? null : createEntranceHallRoom();
-      const wings = assignWings(rooms, entranceHall);
+      const rootReadmeEntry = Object.entries(result.files).find(([filePath]) =>
+        /^README(\..+)?$/i.test(filePath)
+      );
+      const treeBlobPaths = result.tree
+        .filter((node) => node.type === 'blob')
+        .map((node) => node.path);
+      const cellar = createCellarRoom(treeBlobPaths, {
+        treeTruncated: result.treeTruncated,
+        readmeContent: rootReadmeEntry ? rootReadmeEntry[1] : undefined,
+      });
+      const wings = assignWings(rooms, entranceHall, cellar);
 
       const contentMap: Record<string, string> = {};
       for (const room of rooms) {

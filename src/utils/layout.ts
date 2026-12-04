@@ -24,11 +24,13 @@ export interface ManorLayout {
 
 /**
  * Groups file rooms by top-level folder into sorted wings, enforcing the 25 file room cap.
- * Optional virtual Entrance Hall is placed first in its own dedicated "Entrance" wing.
+ * Optional virtual Entrance Hall is placed first in "Entrance" wing.
+ * Optional virtual Cellar room is placed last in its own "Foundation" wing.
  */
 export function assignWings(
   rooms: RoomData[],
-  entranceHall?: RoomData | null
+  entranceHall?: RoomData | null,
+  cellar?: RoomData | null
 ): WingData[] {
   const fileRooms = rooms
     .filter((room) => !room.isVirtual)
@@ -54,17 +56,25 @@ export function assignWings(
       rooms: [...wingRooms].sort((a, b) => a.path.localeCompare(b.path)),
     }));
 
+  const result: WingData[] = [];
+
   if (entranceHall) {
-    return [
-      {
-        name: 'Entrance',
-        rooms: [{ ...entranceHall, isVirtual: true, wing: 'Entrance' }],
-      },
-      ...sortedWings,
-    ];
+    result.push({
+      name: 'Entrance',
+      rooms: [{ ...entranceHall, isVirtual: true, wing: 'Entrance' }],
+    });
   }
 
-  return sortedWings;
+  result.push(...sortedWings);
+
+  if (cellar) {
+    result.push({
+      name: 'Foundation',
+      rooms: [{ ...cellar, isVirtual: true, wing: 'Foundation' }],
+    });
+  }
+
+  return result;
 }
 
 /**
