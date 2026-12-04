@@ -1,27 +1,88 @@
-# Haunted Debt Manor
+<p align="center">
+  <img src="docs/assets/cover.jpg" alt="Haunted Debt Manor — Moonlit Gothic Cover" width="760" />
+</p>
 
-Turn any public GitHub repository's technical debt into a spooky 2D haunted mansion where clearing the fog means cleaning up the code — then hand off remaining findings straight into **Kiro** to build a cleanup spec. Built for the **Kiroween 2026 Hackathon Costume Contest**.
+<h1 align="center">Haunted Debt Manor</h1>
 
-**100% static client-side app — zero API keys, zero backend server, zero database.**
+<p align="center">
+  <strong>Turn any public GitHub repository's technical debt into a moonlit 2D haunted mansion.</strong><br/>
+  Inspect curses, banish ghosts in-browser to light up rooms, and export sanitized cleanup specs straight into <strong>Kiro</strong>.
+</p>
 
-## Features
-
-- **Instant Pre-Scanned Demo (`US-2`):** Explore a purpose-built sample repository (`haunted-sample`) immediately with zero external network calls.
-- **Public GitHub Repo Scanning (`US-1`):** Makes **one** recursive GitHub Git Trees API call (`HEAD?recursive=1`) and fetches up to **25** whitelisted files via `raw.githubusercontent.com/HEAD` (root README first, then source code, then `.md`/`.json`), caching results in `sessionStorage` — re-scanning the same repo within 10 minutes makes **zero** GitHub API calls, and an older cache is used as a fallback when rate-limited.
-- **Zero-AI Static Detectors (`D-1`–`D-4`):**
-  - **D-1 (Long File, source-code files only — not `.md`/`.json`):** `<= 400` lines clean; `401–500` light fog; `501–800` medium fog; `801+` heavy fog.
-  - **D-2 (Comment Markers):** Case-insensitive `TODO` / `FIXME` / `HACK` strictly inside comments (`//`, `/* */`, `#`, `<!-- -->`) — ignores identifiers (`todoList`) and string literals; capped at **3 ghosts** per room.
-  - **D-3 (Missing Docs):** Missing root `README*` renders a virtual **Entrance Hall** room (`light` fog, `line: null`, 0 ghosts); missing leading header comment (`/*`, `/**`, leading `//` within first 10 non-empty lines, or Python module docstring) on `.ts`, `.js`, and `.py` files triggers `light` fog.
-  - **D-4 (Foundation — "The Cellar"):** Pure tree-only checks for missing root license (`LICENSE*`/`COPYING`), missing test files/directories, missing `.github/workflows/*.yml`/`.yaml` CI, and very short already-fetched READMEs (`< 10` non-empty lines) — automatically skipped with a neutral note if the GitHub tree is truncated.
-- **Atmospheric 2D Mansion (`US-3`):** Arched gothic room cards grouped by top-level folder wings, multi-layer drifting CSS fog (pale blue-grey / muted violet / deep violet-green), inline SVG 4-pane window icons, and an animated `"N / total rooms lit"` progress bar.
-- **In-Browser Code Editor, Clearing Moment & Deterministic Fix Plans (`US-4`–`US-6`):** Inspect curses, generate an instant local fix plan with zero API keys, edit code in browser memory (including deterministic D-3 header prepend or sample fixes), and click **Re-scan this room** to watch the fog fade, ghosts float away, and window lights warm up.
-- **Export to Kiro:** One-click accessible dialog generating a prompt-injection-safe Markdown brief (with conditional D-1–D-4 remediation guidance and sanitized findings isolated between `BEGIN FINDINGS` and `END FINDINGS`) ready to paste into Kiro chat or download as `.md` to create `.kiro/specs/debt-cleanup`.
-- **Procedural Sound Effects:** The clearing moment has its own sound: a rising whoosh, a ghostly "boo", a warm candle chime as the room lights up, and a whoosh as the ghost flees to the moon. Everything is synthesized live with the Web Audio API, so there are no audio files and no third-party assets. Sound is on by default and plays only after a click; the speaker button in the header mutes it (remembered in `localStorage`).
-- **Accessibility:** WCAG AA contrast (`>= 4.5:1`), `aria-label` on every room, keyboard navigation (`Tab`, `Enter`/`Space`, `Escape` with focus restoration), focus-trapped Export dialog, and `prefers-reduced-motion` support.
+<p align="center">
+  <img src="https://img.shields.io/badge/Kiroween%202026-Costume%20Contest-D4A84B?style=for-the-badge" alt="Kiroween 2026 Costume Contest" />
+  <img src="https://img.shields.io/badge/100%25%20Static-Zero%20API%20Keys-7CB87C?style=for-the-badge" alt="100% Static Zero API Keys" />
+  <img src="https://img.shields.io/badge/Tests-57%20Passing%20(Vitest%20%2B%20PBT)-6C6684?style=for-the-badge" alt="57 Passing Tests" />
+  <img src="https://img.shields.io/badge/React%20%7C%20TypeScript%20%7C%20Vite-18181B?style=for-the-badge&logo=vite&logoColor=F5CC6A" alt="React TypeScript Vite" />
+  <img src="https://img.shields.io/badge/License-MIT-3B4659?style=for-the-badge" alt="MIT License" />
+</p>
 
 ---
 
-## Quick Start (Local Development)
+## The Clearing Moment in Action
+
+<p align="center">
+  <img src="docs/assets/clearing-demo.jpg" alt="Haunted Debt Manor — Clearing src/main.ts as ghosts flee toward the moon" width="840" />
+</p>
+
+<p align="center">
+  <em>Editing <code>src/main.ts</code> in-browser and clicking <strong>Re-scan this room</strong>: fog lifts, ghosts bolt toward the moon, procedural Web Audio SFX plays, and the arched window warms with golden candlelight.</em>
+</p>
+
+> [!TIP]
+> **Zero setup, zero API keys, zero backend.** Open the app and click **Enter Sample Manor** for an instant zero-network demo, or paste any public `github.com/owner/repo` URL.
+
+---
+
+## How It Works
+
+```mermaid
+flowchart LR
+    A["Public GitHub Repo<br/>or Pre-scanned Sample"] --> B["1 GitHub Trees API Call<br/>+ raw.githubusercontent.com"]
+    B --> C["Zero-AI Detectors<br/>D-1 · D-2 · D-3 · D-4"]
+    C --> D["Moonlit Manor UI<br/>Arched Windows · Fog · Ghosts"]
+    D --> E["Edit Code & Re-scan<br/>Ghosts Flee · Candle Lights"]
+    E --> F["Export to Kiro<br/>.kiro/specs/debt-cleanup"]
+```
+
+---
+
+## Zero-AI Static Detectors (`D-1`–`D-4`)
+
+| Detector | What It Checks | Severity Calibration | Ghosts |
+|---|---|---|---|
+| **D-1 · Long File** | Source files over `400` lines (excludes `.md`/`.json`) | `401–500` Light · `501–800` Medium · `801+` Heavy | `0` |
+| **D-2 · Comment Markers** | `TODO` / `FIXME` / `HACK` strictly inside comments (`//`, `/* */`, `#`, `<!-- -->`) — ignores strings, URLs & identifiers | `1` Light · `2` Medium · `3+` Heavy | `min(3, hits)` 👻 |
+| **D-3 · Missing Docs** | Missing root `README*` (**Entrance Hall**) or missing leading header comment on `.ts`, `.js`, `.py` | Light fog | `0` |
+| **D-4 · Foundation** | Virtual **The Cellar** room (tree-only, zero extra fetches): missing root license, tests, `.github/workflows/*.yml`, or `<10`-line README | Light fog *(or neutral note if tree truncated)* | `0` |
+
+---
+
+## Key Features
+
+- **Moonlit Gothic Architecture (`US-3`):** Symmetrical stone manor with twin towers, moonlit night sky, folder-based wings, multi-layer drifting CSS fog, arched mullioned windows, and an animated `"N / total rooms lit"` counter & progress bar.
+- **Instant Pre-Scanned Demo (`US-2`):** Purpose-built `haunted-sample` repository loads with zero external network calls.
+- **Rate-Limit-Friendly GitHub Scanning (`US-1`):** Uses **one** recursive GitHub Trees API call (`HEAD?recursive=1`) + `raw.githubusercontent.com/HEAD` for up to 25 whitelisted files, cached in `sessionStorage` with stale-cache rate-limit fallback.
+- **In-Browser Editor & Local Oracle (`US-4`–`US-6`):** Inspect curses, generate deterministic local fix plans (zero API keys), load suggested fixes, and re-scan in-memory to trigger the ghost-to-moon clearing sequence.
+- **Procedural Web Audio SFX:** Live-synthesized whoosh, ghostly "boo", and warm candle chime using the Web Audio API (no external audio files; mute toggle in header persisted in `localStorage`).
+- **Prompt-Injection-Safe Export to Kiro:** Accessible modal generating sanitized Markdown isolated between `BEGIN FINDINGS` and `END FINDINGS` (excluding already-cleared rooms) ready for `.kiro/specs/debt-cleanup`.
+- **Accessibility First:** WCAG AA contrast (`>= 4.5:1`), full keyboard navigation (`Tab`, `Enter`/`Space`, `Escape` focus restore), focus-trapped dialogs, and full `prefers-reduced-motion` support.
+
+---
+
+## Built with Kiro
+
+| Kiro Capability | Location in Repo | Role |
+|---|---|---|
+| **Specs** | [`.kiro/specs/haunted-debt-manor/`](.kiro/specs/haunted-debt-manor/) | EARS `requirements.md`, `design.md`, and `tasks.md` |
+| **Steering** | [`.kiro/steering/`](.kiro/steering/) | `product.md`, `tech.md`, `structure.md` (detector calibration), `design.md` |
+| **Agent Hooks** | [`.kiro/hooks/test-detectors-on-save.json`](.kiro/hooks/test-detectors-on-save.json) | Auto-runs Vitest when `src/services/detector.ts` is saved |
+| **MCP** | [`.kiro/settings/mcp.json`](.kiro/settings/mcp.json) | Live verification tooling during development |
+| **PBT + Unit Tests** | [`tests/`](tests/) | **57 passing Vitest tests** including `fast-check` property-based tests |
+
+---
+
+## Quick Start
 
 ```bash
 npm install
@@ -31,34 +92,28 @@ npm run dev
 ### Verification Commands
 
 ```bash
-npm run test       # Vitest unit & fast-check property tests (D-1..D-4 + Export to Kiro)
-npx tsc --noEmit   # Strict TypeScript check
-npm run build      # Vite static production bundle
+npm run typecheck   # Strict TypeScript check (tsc --noEmit)
+npm run test        # 57 Vitest unit & fast-check property tests
+npm run build       # Static production bundle (dist/)
 ```
 
 ---
 
 ## 2-Minute Demo Walkthrough
 
-1. Open the app and click **Enter Sample Manor** on **Haunted Sample Repo** (instant load, zero network calls).
-2. Observe the manor wings (`Entrance`, `Root`, `src`, `Foundation → The Cellar`) and the top `"1 / 6 rooms lit"` progress bar.
-3. Click **`src/main.ts`**, inspect its curses (`D-1` 423 lines + `D-2` lines 45 & 89), and view the fix plan under **Oracle**.
-4. Switch to **Edit code**, click **Load suggested fix**, and click **Re-scan this room** — real TypeScript detectors re-run in-browser, playing the 800ms clearing sequence (fog fades, ghosts float upward, window pulses warm yellow, progress bar advances to `2 / 6 rooms lit`).
-5. Click **Export to Kiro** in the header (notice `src/main.ts` is now excluded), copy the sanitized Markdown brief with D-1–D-4 guidance, and paste it into Kiro chat to scaffold `.kiro/specs/debt-cleanup`.
+1. Click **Enter Sample Manor** on **Haunted Sample Repo** (instant load, `0` external network calls).
+2. Explore the wings (`Entrance`, `Root`, `src`, `Foundation → The Cellar`) and the top `1 / 6 rooms lit` plaque.
+3. Open **`src/main.ts`**, inspect `D-1` (423 lines) + `D-2` (lines 45 & 89), and check the deterministic **Oracle** plan.
+4. Switch to **Edit code** → **Load suggested fix** → **Re-scan this room** — watch the fog clear, ghosts bolt to the moon, and the counter roll to `2 / 6 rooms lit`.
+5. Click **Export to Kiro** (notice `src/main.ts` is excluded) to copy or download the sanitized `.md` brief for `.kiro/specs/debt-cleanup`.
 
 ---
 
-## Deployment
+## Static Deployment & Security
 
-Because Haunted Debt Manor is a **100% static client-side application** with **no environment variables or API keys**, build and deploy `dist/` to any static host (Vercel, Netlify, Cloudflare Pages, or GitHub Pages):
+> [!NOTE]
+> Haunted Debt Manor is a **100% static client-side SPA** requiring **zero environment variables**. Deploy `dist/` directly to Vercel, Netlify, Cloudflare Pages, or GitHub Pages via `npm run build`.
 
-```bash
-npm run build
-```
-
-## Security Guarantees
-
-- Repository code is treated strictly as **untrusted data** and is **never executed** in the browser.
-- Every repo-derived string in **Export to Kiro** is sanitized (newlines, tabs, backticks, and `BEGIN FINDINGS`/`END FINDINGS` markers stripped; comment text truncated to 120 characters).
-- All fix plans and exports render strictly as plain text / `<textarea>` / `<pre><code>` — `dangerouslySetInnerHTML` is never used.
-- No API keys or secrets exist anywhere in the client or deployment configuration.
+- Repository code is treated strictly as **untrusted data** and is **never executed**.
+- All **Export to Kiro** output is sanitized (strips newlines, tabs, backticks, and `BEGIN FINDINGS`/`END FINDINGS`; truncates comments to 120 chars).
+- Zero `dangerouslySetInnerHTML`, zero `eval`/`new Function`, and zero API keys anywhere in `src/` or `dist/`.
